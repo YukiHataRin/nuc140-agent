@@ -313,6 +313,8 @@ HAL_API void lcd_update(void) { for (int r = 0; r < 8; r++) lcd_update_row(r); }
 
 HAL_API void lcd_clear(void) { memset(hal_fb, 0, sizeof hal_fb); }
 
+HAL_API void lcd_clear_row(int row) { memset(hal_fb[row & 7], 0, 128); }   /* 清除第 row 列（0~7）*/
+
 HAL_API void lcd_pixel(int x, int y, int on)
 {
     if ((unsigned)x >= LCD_W || (unsigned)y >= LCD_H) { HAL_HOOK_CLIP(); return; }

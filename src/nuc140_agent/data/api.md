@@ -44,6 +44,7 @@
 `#define LCD_W 128` — LCD 寬度（像素）
 `#define LCD_H 64` — LCD 高度（像素）
 `void lcd_clear(void)` — 清除畫面（記憶體中）
+`void lcd_clear_row(int row)` — 清除第 row 列（0~7，每列 8 像素高）；要更新同一行的文字前先用它，否則新舊文字會疊在一起
 `void lcd_update(void)` — 把整個畫面送到 LCD（較慢）
 `void lcd_text(int row, int col, const char *s)` — 在文字格線 (row, col) 顯示字串
 `void lcd_text_px(int row, int x, const char *s)` — 在第 row 列、像素位置 x 顯示字串

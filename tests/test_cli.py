@@ -218,14 +218,28 @@ def test_gen_sim_not_installed_skips_sim(tmp_path, monkeypatch, capsys):
 
 
 def test_gen_writes_plan_json_and_reports_verified(tmp_path, monkeypatch, capsys):
-    plan = {"analysis": "x", "scenario": {"duration_ms": 1000, "keys": []},
-            "checks": [{"at_ms": 100, "kind": "lcd_blank"}]}
+    from nuc140_agent import spec
+    plan = spec.derive_plan({"behavior": "countdown", "trigger_key": 1, "seg": "value", "start_value": 60,
+                             "end_led_flash": True, "analysis": "按 1 倒數 60 秒"}).to_dict()
     _fake_modules(monkeypatch, verified=True, verify_failures=[], plan=plan)
     out = tmp_path / "o"
     assert cli.main(["gen", "閃燈", "--no-check", "--out", str(out)]) == 0
-    assert json.loads((out / "plan.json").read_text()) == plan
+    written = json.loads((out / "plan.json").read_text())
+    assert written == plan and written["spec"]["behavior"] == "countdown" and written["checks"]
     text = capsys.readouterr().out
-    assert "模擬驗證通過" in text and "1 項需求檢查" in text and "2 輪" in text
+    assert "模擬驗證通過" in text and f"{len(plan['checks'])} 項需求檢查" in text and "2 輪" in text
+    # 摘要：規格重點與每項檢查一行
+    assert "需求規格與推導出的檢查" in text and "behavior=countdown" in text and "start_value=60" in text
+    assert "1800ms：七段顯示在 58~59 之間" in text and "LED 至少變化 3 次" in text
+
+
+def test_gen_plan_summary_survives_odd_plan_dict(tmp_path, monkeypatch, capsys):
+    plan = {"analysis": "x", "scenario": {"duration_ms": 1000, "keys": []}, "checks": [{"at_ms": 100, "kind": "lcd_blank"}]}
+    _fake_modules(monkeypatch, verified=True, verify_failures=[], plan=plan)
+    assert cli.main(["gen", "閃燈", "--no-check", "--out", str(tmp_path / "o")]) == 0     # 舊格式（沒有 spec）也不會壞
+    assert "100ms：LCD 全空白" in capsys.readouterr().out
+    _fake_modules(monkeypatch, verified=True, verify_failures=[], plan={"checks": "壞掉"})
+    assert cli.main(["gen", "閃燈", "--no-check", "--out", str(tmp_path / "o2")]) == 0
 
 
 def test_gen_reports_sim_failures(tmp_path, monkeypatch, capsys):
@@ -251,7 +265,7 @@ def test_gen_sim_failure_keeps_last_version(tmp_path, monkeypatch, capsys):
     out = tmp_path / "o"
     assert cli.main(["gen", "閃燈", "--no-check", "--out", str(out)]) == 1
     text = capsys.readouterr().out
-    assert "問題一" in text and "仍已輸出" in text and (out / "main.c").exists()
+    assert "問題一" in text and "失敗項最少的一版已輸出" in text and (out / "main.c").exists()
 
 
 def test_doctor_reports_host_cc(monkeypatch, capsys):

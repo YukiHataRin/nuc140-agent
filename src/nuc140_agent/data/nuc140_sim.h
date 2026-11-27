@@ -8,6 +8,8 @@
  * 虛擬時間：delay_ms 直接把 sim_now 往前推；millis()、key_scan() 每呼叫一次推進 1 ms，
  * 所以「忙等迴圈」不會永遠卡住。時間到 --duration 就輸出 JSON 並 exit(0)。
  * 命令列：sim --duration MS --keys "T:K,T:K" --snap "T,T,..."
+ * 事件上限 SIM_MAX_EVENTS：狀態變化（led／seg／key／warn）優先，lcd／lcd_update 有配額（見 sim_add_event_kind）。
+ * 快照除了原有欄位，還有 lcd_bbox／lcd_cx／lcd_cy（shown 緩衝亮點的外框與重心，無亮點為 null）。
  * ========================================================================== */
 
 /* @@SIM:bsp_includes */
@@ -43,14 +45,20 @@ typedef struct { int64_t t; int key; } sim_key_t;
 #define SIM_MAX_KEYS  256
 #define SIM_MAX_SNAPS 256
 #define SIM_MAX_EVENTS 2000
+#define SIM_QUOTA_LCD  500             /* 高頻事件（lcd 內容變化、lcd_update）各自最多佔這麼多格，其餘留給 led／seg／key／warn */
+#define SIM_QUOTA_UPD  500
 #define SIM_KEY_HOLD_MS 100
 static sim_key_t sim_keys[SIM_MAX_KEYS];
 static int sim_nkeys = 0, sim_next_key = 0;
 static int64_t sim_snap_t[SIM_MAX_SNAPS];
 static int sim_nsnaps = 0, sim_next_snap = 0;
 
-static char *sim_events[SIM_MAX_EVENTS];
+enum { SIM_EV_STATE = 0, SIM_EV_LCD = 1, SIM_EV_UPD = 2 };
+typedef struct { char *json; int64_t t; long seq; int kind; } sim_event_t;
+static sim_event_t sim_events[SIM_MAX_EVENTS];
 static int sim_nevents = 0;
+static long sim_event_seq = 0;
+static int sim_kind_count[3], sim_kind_last[3] = { -1, -1, -1 };
 static char *sim_snap_out[SIM_MAX_SNAPS + 2];
 static int sim_nsnap_out = 0;
 static int64_t sim_last_snap_t = -1;
@@ -76,9 +84,35 @@ static void sim_json_escape(const char *s, char *out, size_t cap)
     out[n] = 0;
 }
 
-static void sim_add_event(const char *json)
+/* 事件上限 SIM_MAX_EVENTS。led／seg／key／warn 是「狀態變化」，優先保留；lcd 與 lcd_update 在動畫程式裡
+ * 會每幀都產生，所以各有配額，超過配額後不再新增，而是改寫該類最後一筆（保住「最後一次更新的時間與畫面」，
+ * 讓後面的狀態變化事件不會被洗掉）。快照另外存放，完全不受事件上限影響。 */
+static void sim_add_event_kind(int kind, int64_t t, const char *json)
 {
-    if (sim_nevents < SIM_MAX_EVENTS) sim_events[sim_nevents++] = strdup(json);
+    int quota = kind == SIM_EV_LCD ? SIM_QUOTA_LCD : kind == SIM_EV_UPD ? SIM_QUOTA_UPD : SIM_MAX_EVENTS;
+    char *copy = strdup(json);
+    if (!copy) return;
+    if (sim_nevents < SIM_MAX_EVENTS && sim_kind_count[kind] < quota) {
+        sim_event_t *e = &sim_events[sim_nevents];
+        e->json = copy; e->t = t; e->seq = sim_event_seq++; e->kind = kind;
+        sim_kind_last[kind] = sim_nevents++;
+        sim_kind_count[kind]++;
+    } else if (kind != SIM_EV_STATE && sim_kind_last[kind] >= 0) {
+        sim_event_t *e = &sim_events[sim_kind_last[kind]];
+        free(e->json);
+        e->json = copy; e->t = t; e->seq = sim_event_seq++;
+    } else {
+        free(copy);
+    }
+}
+
+static void sim_add_event(int64_t t, const char *json) { sim_add_event_kind(SIM_EV_STATE, t, json); }
+
+static int sim_event_cmp(const void *a, const void *b)
+{
+    const sim_event_t *x = (const sim_event_t *)a, *y = (const sim_event_t *)b;
+    if (x->t != y->t) return x->t < y->t ? -1 : 1;
+    return x->seq < y->seq ? -1 : x->seq > y->seq;
 }
 
 #define SIM_WARN_REPEAT 3
@@ -98,7 +132,7 @@ static void sim_warn(const char *msg)           /* 相同訊息整次執行最�
     char esc[1200], buf[1400];
     sim_json_escape(msg, esc, sizeof esc);
     snprintf(buf, sizeof buf, "{\"t\":%lld,\"type\":\"warn\",\"msg\":\"%s\"}", (long long)sim_now, esc);
-    sim_add_event(buf);
+    sim_add_event((int64_t)sim_now, buf);
     sim_busy--;
 }
 
@@ -145,7 +179,7 @@ static void sim_process_due(void)               /* 處理已到期的按鍵事�
     while (sim_next_key < sim_nkeys && sim_keys[sim_next_key].t <= sim_now) {
         snprintf(buf, sizeof buf, "{\"t\":%lld,\"type\":\"key\",\"key\":%d}",
                  (long long)sim_keys[sim_next_key].t, sim_keys[sim_next_key].key);
-        sim_add_event(buf);
+        sim_add_event(sim_keys[sim_next_key].t, buf);
         sim_next_key++;
     }
     while (sim_next_snap < sim_nsnaps && sim_snap_t[sim_next_snap] <= sim_now) {
@@ -225,7 +259,7 @@ static void sim_log_lcd_update(const char *rows)
     sim_busy++;
     sim_record_changes();                       /* 先記錄 shown 的內容變化，再記錄這次更新動作 */
     snprintf(buf, sizeof buf, "{\"t\":%lld,\"type\":\"lcd_update\",\"rows\":[%s]}", (long long)sim_now, rows);
-    sim_add_event(buf);
+    sim_add_event_kind(SIM_EV_UPD, (int64_t)sim_now, buf);
     sim_busy--;
 }
 
@@ -316,6 +350,55 @@ static void sim_lcd_stats(int *lit, char *hash)
     snprintf(hash, 17, "%016llx", (unsigned long long)h);
 }
 
+/* shown 緩衝所有亮點的外框 [x0,y0,x1,y1]（含端點）與重心；沒有亮點時 *any = 0。y = 頁 * 8 + 位元 */
+static void sim_lcd_geom(int *any, int *bb, double *cx, double *cy)
+{
+    int64_t n = 0, sx = 0, sy = 0;
+    int x0 = 127, y0 = 63, x1 = 0, y1 = 0;
+    for (int p = 0; p < 8; p++)
+        for (int x = 0; x < 128; x++) {
+            uint8_t b = sim_shown[p][x];
+            for (int k = 0; k < 8; k++) {
+                if (!((b >> k) & 1)) continue;
+                int y = p * 8 + k;
+                n++; sx += x; sy += y;
+                if (x < x0) x0 = x;
+                if (x > x1) x1 = x;
+                if (y < y0) y0 = y;
+                if (y > y1) y1 = y;
+            }
+        }
+    *any = n > 0;
+    if (n > 0) {
+        bb[0] = x0; bb[1] = y0; bb[2] = x1; bb[3] = y1;
+        *cx = (double)sx / (double)n;
+        *cy = (double)sy / (double)n;
+    }
+}
+
+/* 只統計「圖形」亮點：排除那些內容能比對成字型字元的 6x8 格子（也就是文字），其餘照算。
+ * 這樣畫面上有標題文字時，方塊的亮點數與重心不會被文字干擾。 */
+static void sim_lcd_gfx(int *n, double *cx, double *cy)
+{
+    uint8_t glyph[8][21];
+    int64_t cnt = 0, sx = 0, sy = 0;
+    for (int p = 0; p < 8; p++)
+        for (int c = 0; c < 21; c++) {
+            char ch = sim_lcd_cell(p, c);
+            glyph[p][c] = (ch != ' ' && ch != '#');
+        }
+    for (int p = 0; p < 8; p++)
+        for (int x = 0; x < 128; x++) {
+            int c = x / 6;
+            if (c < 21 && glyph[p][c]) continue;
+            uint8_t b = sim_shown[p][x];
+            for (int k = 0; k < 8; k++)
+                if ((b >> k) & 1) { cnt++; sx += x; sy += p * 8 + k; }
+        }
+    *n = (int)cnt;
+    if (cnt > 0) { *cx = (double)sx / (double)cnt; *cy = (double)sy / (double)cnt; }
+}
+
 static void sim_record_changes(void)            /* 比較目前狀態與上次記錄，不同就記一筆事件 */
 {
     char buf[256], seg[16], hash[20], esc[64];
@@ -323,27 +406,28 @@ static void sim_record_changes(void)            /* 比較目前狀態與上次�
     if (sim_led_mask != sim_last_led) {
         sim_last_led = sim_led_mask;
         snprintf(buf, sizeof buf, "{\"t\":%lld,\"type\":\"led\",\"mask\":%d}", (long long)sim_now, sim_led_mask);
-        sim_add_event(buf);
+        sim_add_event((int64_t)sim_now, buf);
     }
     sim_seg_text(seg);
     if (strcmp(seg, sim_last_seg) != 0) {
         strcpy(sim_last_seg, seg);
         sim_json_escape(seg, esc, sizeof esc);
         snprintf(buf, sizeof buf, "{\"t\":%lld,\"type\":\"seg\",\"text\":\"%s\"}", (long long)sim_now, esc);
-        sim_add_event(buf);
+        sim_add_event((int64_t)sim_now, buf);
     }
     if (memcmp(sim_shown, sim_last_shown, sizeof sim_shown) != 0) {
         memcpy(sim_last_shown, sim_shown, sizeof sim_shown);
         sim_lcd_stats(&lit, hash);
         snprintf(buf, sizeof buf, "{\"t\":%lld,\"type\":\"lcd\",\"hash\":\"%s\",\"lit\":%d}", (long long)sim_now, hash, lit);
-        sim_add_event(buf);
+        sim_add_event_kind(SIM_EV_LCD, (int64_t)sim_now, buf);
     }
 }
 
 static void sim_take_snapshot(int64_t t)
 {
-    char buf[2048], seg[16], seg_esc[64], hash[20], rows[8 * 64 + 8];
-    int lit, n = 0;
+    char buf[2048], seg[16], seg_esc[64], hash[20], rows[8 * 64 + 8], geom[320];
+    int lit, n = 0, any, bb[4] = { 0, 0, 0, 0 }, glit = 0;
+    double cx = 0, cy = 0, gcx = 0, gcy = 0;
     if (sim_nsnap_out >= SIM_MAX_SNAPS + 2) return;
     sim_seg_text(seg);
     sim_json_escape(seg, seg_esc, sizeof seg_esc);
@@ -355,10 +439,22 @@ static void sim_take_snapshot(int64_t t)
         sim_json_escape(line, esc, sizeof esc);
         n += snprintf(rows + n, sizeof rows - (size_t)n, "%s\"%s\"", p ? "," : "", esc);
     }
+    sim_lcd_geom(&any, bb, &cx, &cy);
+    sim_lcd_gfx(&glit, &gcx, &gcy);
+    if (any)
+        n = snprintf(geom, sizeof geom, "\"lcd_bbox\":[%d,%d,%d,%d],\"lcd_cx\":%.1f,\"lcd_cy\":%.1f",
+                     bb[0], bb[1], bb[2], bb[3], cx, cy);
+    else
+        n = snprintf(geom, sizeof geom, "\"lcd_bbox\":null,\"lcd_cx\":null,\"lcd_cy\":null");
+    if (glit > 0)
+        snprintf(geom + n, sizeof geom - (size_t)n, ",\"lcd_gfx_lit\":%d,\"lcd_gfx_cx\":%.1f,\"lcd_gfx_cy\":%.1f",
+                 glit, gcx, gcy);
+    else
+        snprintf(geom + n, sizeof geom - (size_t)n, ",\"lcd_gfx_lit\":0,\"lcd_gfx_cx\":null,\"lcd_gfx_cy\":null");
     snprintf(buf, sizeof buf,
-             "{\"t\":%lld,\"leds\":%d,\"seg\":\"%s\",\"lcd\":[%s],\"lcd_lit\":%d,\"lcd_hash\":\"%s\",\"lcd_pending\":%s}",
+             "{\"t\":%lld,\"leds\":%d,\"seg\":\"%s\",\"lcd\":[%s],\"lcd_lit\":%d,\"lcd_hash\":\"%s\",\"lcd_pending\":%s,%s}",
              (long long)t, sim_led_mask, seg_esc, rows, lit, hash,
-             memcmp(hal_fb, sim_shown, sizeof sim_shown) ? "true" : "false");
+             memcmp(hal_fb, sim_shown, sizeof sim_shown) ? "true" : "false", geom);
     sim_snap_out[sim_nsnap_out++] = strdup(buf);
     sim_last_snap_t = t;
 }
@@ -369,7 +465,8 @@ static void sim_output(const char *exit_kind)
     sim_record_changes();
     if (sim_last_snap_t != (sim_exit_ok ? sim_duration : sim_now)) sim_take_snapshot(sim_exit_ok ? sim_duration : sim_now);
     fprintf(sim_out, "{\"exit\":\"%s\",\"duration_ms\":%lld,\"events\":[", exit_kind, (long long)sim_duration);
-    for (int i = 0; i < sim_nevents; i++) fprintf(sim_out, "%s%s", i ? "," : "", sim_events[i]);
+    qsort(sim_events, (size_t)sim_nevents, sizeof sim_events[0], sim_event_cmp);   /* 改寫過的高頻事件時間會變晚，輸出前依時間排好 */
+    for (int i = 0; i < sim_nevents; i++) fprintf(sim_out, "%s%s", i ? "," : "", sim_events[i].json);
     fprintf(sim_out, "],\"snapshots\":[");
     for (int i = 0; i < sim_nsnap_out; i++) fprintf(sim_out, "%s%s", i ? "," : "", sim_snap_out[i]);
     fprintf(sim_out, "]}\n");

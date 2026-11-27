@@ -11,6 +11,7 @@ from pathlib import Path
 from .bundle import bundle, remap_errors
 from .check import CheckResult, make_checker
 from .paths import data_dir
+from .spec import plan_dict_summary_lines
 
 DEFAULT_SERVER = "http://127.0.0.1:8080"
 
@@ -121,7 +122,9 @@ def cmd_gen(args) -> int:
 
     proc = llm.ensure_server(args.server, args.engine, args.model, log=print)
     try:
-        chat_fn = lambda msgs: llm.chat(msgs, url=args.server, temperature=args.temperature)  # noqa: E731
+        def chat_fn(msgs, temperature=None):           # 重試時 generate 會傳較高的 temperature
+            t = args.temperature if temperature is None else temperature
+            return llm.chat(msgs, url=args.server, temperature=t)
         if sim_on and not args.no_plan:
             def chat_json(msgs, response_format=None):
                 extra = {"response_format": response_format} if response_format is not None else {}
@@ -147,12 +150,19 @@ def cmd_gen(args) -> int:
         (out / "sim.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"嘗試了 {result.rounds} 輪")
+    if plan_dict:
+        print("需求規格與推導出的檢查：")
+        try:
+            for line in plan_dict_summary_lines(plan_dict):
+                print(f"  {line}")
+        except (KeyError, TypeError, ValueError, AttributeError):
+            pass                                           # 摘要只是方便閱讀，格式不對不影響結果
     verified = getattr(result, "verified", False)
     failures = getattr(result, "verify_failures", []) or []
     if sim_on:
         if verified:
             n = len(plan_dict["checks"]) if plan_dict else 0
-            print("✓ 模擬驗證通過（通用檢查" + (f"與 {n} 項需求檢查）" if plan_dict else "；沒有需求清單，未做需求檢查）"))
+            print("✓ 模擬驗證通過（通用檢查" + (f"與 {n} 項需求檢查）" if plan_dict else "；沒有需求規格，未做需求檢查）"))
         elif failures:
             print(f"✗ 模擬驗證未通過（{len(failures)} 項）：")
             for f in failures:
@@ -161,7 +171,7 @@ def cmd_gen(args) -> int:
             print("！模擬驗證被略過（模擬器無法執行）")
     if not result.ok:
         if failures and result.main_c:
-            print(f"✗ 程式能編譯，但用完輪數仍未通過模擬驗證；最後一版仍已輸出到 {out / 'main.c'} 供參考")
+            print(f"✗ 程式能編譯，但用完輪數仍未通過模擬驗證；失敗項最少的一版已輸出到 {out / 'main.c'} 供參考")
         else:
             print("✗ 沒有產出可用的程式")
             if result.last_output:
@@ -267,9 +277,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--rounds", type=int, default=3)
     s.add_argument("--no-check", action="store_true")
     s.add_argument("--temperature", type=float, default=0.2)
-    s.add_argument("--no-sim", action="store_true", help="略過模擬驗證與需求清單")
+    s.add_argument("--no-sim", action="store_true", help="略過模擬驗證與需求規格")
     s.add_argument("--sim-timeout", type=float, default=15, metavar="SEC", help="單次模擬的逾時秒數（預設 15）")
-    s.add_argument("--no-plan", action="store_true", help="只做通用模擬檢查，不額外呼叫模型產生需求清單")
+    s.add_argument("--no-plan", action="store_true", help="只做通用模擬檢查，不額外呼叫模型產生需求規格")
     s.set_defaults(fn=cmd_gen)
 
     s = sub.add_parser("img", help="圖片轉 LCD 點陣圖 C 陣列")

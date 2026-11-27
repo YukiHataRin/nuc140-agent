@@ -4,6 +4,22 @@
 `@@SIM:<name>` 區塊（可攜的繪圖、字型、key_get 等沿用真實 HAL 的原始碼），接上使用者程式與
 模擬執行期，再用主機的 C 編譯器編譯、執行；執行期輸出一個 JSON 物件，由 SimResult 解析。
 虛擬時間不會真的睡眠，所以幾秒鐘的程式在毫秒內就跑完。
+
+輸出 JSON 的結構：
+  events    事件軌跡（依時間排序），每筆 {"t": 毫秒, "type": ...}：
+              led {mask}、seg {text}、lcd {hash, lit}（螢幕實際顯示內容變了）、
+              lcd_update {rows}、key {key}、warn {msg}。
+            總數上限 2000；led／seg／key／warn 優先保留，lcd 與 lcd_update 這類高頻事件有各自的配額，
+            超過後只改寫該類最後一筆（保住最後一次的時間），不會把後面的狀態變化擠掉。
+  snapshots 指定時間點（以及結束時間）的畫面快照，不受事件上限影響，每筆：
+              t、leds（4 位元遮罩）、seg（七段文字，例如 "  12"、"1.5"）、
+              lcd（8 個 21 字元的字串，由 5x7 字型還原，無法辨認的格子是 '#'）、
+              lcd_lit（亮點數）、lcd_hash（畫面雜湊）、lcd_pending（hal_fb 有尚未 lcd_update 的內容）、
+              lcd_bbox（shown 緩衝所有亮點的外框 [x0, y0, x1, y1]，含端點；沒有亮點為 null）、
+              lcd_cx／lcd_cy（亮點重心，小數 1 位；沒有亮點為 null）。
+            lcd_bbox／lcd_cx／lcd_cy 只看螢幕實際顯示的亮點，文字產生的亮點也算在內。
+            lcd_gfx_lit／lcd_gfx_cx／lcd_gfx_cy 與上面相同，但排除「內容能比對成字型字元」的文字格，
+            只統計圖形亮點（沒有圖形亮點時 lcd_gfx_lit 為 0、cx／cy 為 null），驗證方塊與動畫用這組。
 """
 import json
 import os
@@ -21,6 +37,8 @@ from .paths import read_data
 COMPILE_TIMEOUT = 60
 STDERR_KEEP = 2000
 WALL_IDLE_S = 1.0          # 使用者程式空轉超過這麼多秒（真實時間）：結尾的 for(;;); 視為停在原地，完全沒碰 HAL 的才算卡死
+
+SNAP_OPTIONAL = ("lcd_bbox", "lcd_cx", "lcd_cy", "lcd_gfx_lit", "lcd_gfx_cx", "lcd_gfx_cy")   # 後來新增的快照欄位，舊格式沒有
 
 HW_RE = re.compile(r"/\* @@HW:(\w+) \*/\n.*?/\* @@END \*/\n", re.S)
 SIM_RE = re.compile(r"/\* @@SIM:(\w+) \*/\n(.*?)/\* @@END \*/\n", re.S)
@@ -83,7 +101,7 @@ class SimResult:
     exit: str                      # "ok" | "hang" | "crash" | "compile_error"
     duration_ms: int
     events: list[dict] = field(default_factory=list)
-    snapshots: list[dict] = field(default_factory=list)
+    snapshots: list[dict] = field(default_factory=list)   # 欄位見模組說明；lcd_bbox／lcd_cx／lcd_cy 缺少時補 None
     stderr: str = ""
     compile_error: str | None = None
 
@@ -100,11 +118,18 @@ class SimResult:
 
     @classmethod
     def from_dict(cls, d: dict) -> "SimResult":
+        snaps = []
+        for s in d.get("snapshots") or []:
+            if isinstance(s, dict):
+                s = dict(s)
+                for k in SNAP_OPTIONAL:                # 舊格式沒有這些欄位：補 None，多出來的未知欄位照單全收
+                    s.setdefault(k, None)
+            snaps.append(s)
         return cls(
             exit=d.get("exit", "ok"),
             duration_ms=int(d.get("duration_ms", 0)),
-            events=list(d.get("events", [])),
-            snapshots=list(d.get("snapshots", [])),
+            events=list(d.get("events") or []),
+            snapshots=snaps,
             stderr=d.get("stderr", ""),
             compile_error=d.get("compile_error"),
         )

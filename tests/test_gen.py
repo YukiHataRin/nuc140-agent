@@ -103,7 +103,7 @@ def test_generate_no_code_block_is_fed_back():
 
 def test_generate_exhausts_rounds():
     bad = GOOD.replace("led_toggle(0)", "nope(0)")
-    chat = make_chat([fence(bad)])
+    chat = make_chat([fence(bad), fence(bad.replace("nope(0)", "nope(1)"))])      # 每輪不同，才不會被重複偵測攔下
     r = generate("x", chat, lambda t: CheckResult(False, "src/main.c:1:1: error: boom"),
                  max_rounds=2, log=lambda *_: None)
     assert not r.ok and r.rounds == 2 and r.checked and len(chat.calls) == 2
@@ -174,14 +174,43 @@ def test_generate_sim_failure_feedback_then_pass(no_generic):
     assert "模擬結束時的畫面摘要" in c and "LCD 第 1 行：「WAITING」" in c and "LCD 第 2 行：「HELLO」" in c
     assert "七段：0" in c and "LED：全滅" in c
     assert "只修正這些問題、不要加沒有要求的功能" in c and "完整程式" in c
+    assert genmod.DERIVED_NOTE in c and c.index(genmod.DERIVED_NOTE) > c.index("1. 第 1000ms")      # 規格推導的檢查要加註
     assert any("需求分析" in str(l) for l in logs)
+
+
+def test_feedback_lists_only_failed_checks_and_notes_derived(no_generic):
+    plan = spec.derive_plan({"behavior": "countdown", "trigger_key": 1, "seg": "value", "start_value": 60,
+                             "static_texts": [{"row": 0, "text": "COUNTDOWN"}]})
+    _, dur, ts = spec.plan_times(plan)
+    snaps = [lcd_snap(t, "COUNTDOWN", seg="  55" if t == 1800 else ("  59" if t == 2800 else "  60")) for t in ts]
+    sims = [FakeSim(snaps, duration_ms=dur)]
+    chat = make_chat([fence(GOOD)])
+    r = generate("倒數", chat, None, max_rounds=2, plan_fn=lambda t: plan, sim_fn=lambda a, p: sims[0],
+                 log=lambda *_: None)
+    assert not r.ok
+    fb = chat.calls[1][-1]["content"]
+    assert "1. 第 1800ms：預期七段顯示在 58~59 之間，實際顯示 55" in fb
+    assert "COUNTDOWN" not in fb.split("模擬結束時的畫面摘要")[0]            # 通過的固定文字檢查不會出現在失敗清單
+    assert fb.count(genmod.DERIVED_NOTE) == 1
+
+
+def test_feedback_generic_only_has_no_derived_note(monkeypatch):
+    monkeypatch.setattr(genmod, "_generic_checks", lambda result: ["畫了東西卻沒有呼叫 lcd_update()"])
+    chat = make_chat([fence(GOOD)])
+    generate("x", chat, None, max_rounds=2, plan_fn=lambda t: spec.derive_plan({}),
+             sim_fn=lambda a, p: FakeSim([lcd_snap(1000)]), log=lambda *_: None)
+    fb = chat.calls[1][-1]["content"]
+    assert "lcd_update()" in fb and genmod.DERIVED_NOTE not in fb
+    assert "只修正這些問題" in genmod.verify_feedback(["a"], FakeSim(), derived=True)
+    assert genmod.DERIVED_NOTE in genmod.verify_feedback(["a"], FakeSim(), derived=True)
+    assert genmod.DERIVED_NOTE not in genmod.verify_feedback(["a"], FakeSim())
 
 
 def test_generate_generic_checks_feed_back_even_without_plan(monkeypatch):
     calls = []
     monkeypatch.setattr(genmod, "_generic_checks",
                         lambda result: ["畫了東西卻沒有呼叫 lcd_update()"] if len(calls) == 1 else [])
-    chat = make_chat([fence(GOOD)])
+    chat = make_chat([fence(GOOD), fence(GOOD.replace("led_toggle(0)", "led_toggle(1)"))])
 
     def sim_fn(app, plan):
         calls.append(plan)
@@ -291,20 +320,31 @@ def test_generate_default_generic_checks_fallback_without_simcheck(monkeypatch):
 
 
 # ---------------------------------------------------------------- make_plan_fn / make_sim_fn
-PLAN_JSON = json.dumps(PLAN.to_dict(), ensure_ascii=False)
+SPEC = {"analysis": "按 1 開始 60 秒倒數", "behavior": "countdown", "trigger_key": 1, "seg": "value",
+        "lcd_value_row": -1, "lcd_value_template": "", "led_toggle": -1, "start_value": 60, "step_ms": 1000,
+        "end_led_flash": True, "keys": [], "shape": "none", "motion": "none", "static_texts": []}
+SPEC_JSON = json.dumps(SPEC, ensure_ascii=False)
 
 
-def test_make_plan_fn_uses_schema_then_parses_noisy_reply():
+def test_make_plan_fn_uses_schema_then_derives_plan_from_noisy_reply():
     calls = []
 
     def chat_json(messages, rf):
         calls.append((messages, rf))
-        return "好的\n" + PLAN_JSON + "\n完成"
-    plan = make_plan_fn(chat_json, log=lambda *_: None)("按 1 加一")
-    assert plan.to_dict() == PLAN.to_dict()
+        return "好的\n" + SPEC_JSON + "\n完成"
+    plan = make_plan_fn(chat_json, log=lambda *_: None)("按 1 倒數")
+    assert plan.to_dict() == spec.derive_plan(SPEC).to_dict()
+    assert plan.spec == SPEC and plan.keys == [(500, 1)] and plan.duration_ms == 67000
+    assert any(c.kind == "led_toggles" for c in plan.checks)
     msgs, rf = calls[0]
-    assert msgs[0]["role"] == "system" and "按 1 加一" in msgs[1]["content"]
-    assert rf == {"type": "json_schema", "json_schema": {"name": "plan", "strict": True, "schema": spec.PLAN_SCHEMA}}
+    assert msgs[0]["role"] == "system" and "按 1 倒數" in msgs[1]["content"]
+    assert rf == {"type": "json_schema", "json_schema": {"name": "spec", "strict": True, "schema": spec.PLAN_SCHEMA}}
+
+
+def test_make_plan_fn_fills_defaults_for_partial_spec():
+    plan = make_plan_fn(lambda m, rf: '{"behavior": "counter", "trigger_key": 1, "seg": "value"}',
+                        log=lambda *_: None)("x")
+    assert plan.keys == [(500, 1), (1500, 1), (2500, 1)] and plan.spec["step_ms"] == 1000
 
 
 def test_make_plan_fn_retries_without_response_format_on_error():
@@ -314,7 +354,7 @@ def test_make_plan_fn_retries_without_response_format_on_error():
         seen.append(rf)
         if rf is not None:
             raise RuntimeError("HTTP 400 不支援 json_schema")
-        return PLAN_JSON
+        return SPEC_JSON
     plan = make_plan_fn(chat_json, log=lambda *_: None)("x")
     assert plan is not None and seen[0] is not None and seen[1] is None and len(seen) == 2
 
@@ -322,8 +362,31 @@ def test_make_plan_fn_retries_without_response_format_on_error():
 def test_make_plan_fn_returns_none_when_unusable():
     def always_fail(messages, rf):
         raise RuntimeError("down")
+    logs = []
     assert make_plan_fn(always_fail, log=lambda *_: None)("x") is None
-    assert make_plan_fn(lambda m, rf: "我不會", log=lambda *_: None)("x") is None
+    assert make_plan_fn(lambda m, rf: "我不會", log=logs.append)("x") is None
+    assert make_plan_fn(lambda m, rf: '{"foo": 1}', log=lambda *_: None)("x") is None
+    assert any("無法解析行為規格" in str(l) for l in logs)
+
+
+def test_generate_with_real_sim_fixes_wrong_countdown():
+    """真的用模擬器：第一版每秒少 5（被規格推導的檢查抓到），第二版正確。"""
+    sim_mod = pytest.importorskip("nuc140_agent.sim")
+    cc = sim_mod.find_host_cc()
+    if not cc:
+        pytest.skip("找不到主機 C 編譯器")
+    ok = ('#include "nuc140_hal.h"\nint main(void)\n{\n    hal_init();\n'
+          '    while (key_get() != 1) { }\n'
+          '    for (int n = 60; n >= 0; n--) { seg7_show(n); delay_ms(1000); }\n'
+          '    for (;;) { led_toggle(0); delay_ms(250); }\n}\n')
+    bad = ok.replace("n--", "n -= 5")
+    chat = make_chat([fence(bad), fence(ok)])
+    plan_fn = make_plan_fn(lambda m, rf: SPEC_JSON, log=lambda *_: None)
+    r = generate("按 1 開始 60 秒倒數", chat, None, plan_fn=plan_fn, sim_fn=make_sim_fn(60, cc), log=lambda *_: None)
+    assert r.ok and r.verified and r.rounds == 2
+    fb = chat.calls[1][-1]["content"]
+    assert "預期七段顯示在 58~59 之間，實際顯示 55" in fb and genmod.DERIVED_NOTE in fb
+    assert r.plan["spec"]["start_value"] == 60 and r.plan["checks"]
 
 
 def test_make_sim_fn_passes_plan_times(monkeypatch):
@@ -488,3 +551,80 @@ def test_ensure_server_engine_exits_early(tmp_path):
         pytest.skip("sh 腳本")
     with pytest.raises(RuntimeError, match="立刻結束"):
         llm.ensure_server(f"http://127.0.0.1:{free_port()}", str(engine), "m.gguf", log=lambda *_: None, wait_seconds=10)
+
+
+# ---------------------------------------------------------------- 修正機制：具體做法、重複偵測、升溫、最佳候選
+def test_hints_for_maps_failures_to_concrete_fixes():
+    h = genmod.hints_for(["第 500ms：預期畫面上有至少 9 個圖形亮點（方塊），實際只有 1 個",
+                          "預期 LCD 第 2 行只含數字 5，實際第 2 行是「KEY 1-KEY 5」",
+                          "第 60500~65500ms：預期 LED 至少變化 3 次，實際只變化 1 次"])
+    text = "\n".join(h)
+    assert "lcd_fill_rect" in text and "lcd_clear_row" in text and "led_toggle" in text
+    assert "row 是 N-1" in "\n".join(genmod.hints_for(["預期 LCD 第 3 行包含「1」，實際第 3 行是「X」"]))
+    assert genmod.hints_for(["完全無關的訊息"]) == []
+    assert len(genmod.hints_for([m for p, _ in genmod.FIX_HINTS for m in [p]])) <= genmod.MAX_HINTS
+
+
+def test_verify_feedback_includes_hints_section():
+    fb = genmod.verify_feedback(["第 500ms：預期畫面上有至少 9 個圖形亮點（方塊），實際只有 1 個"], FakeSim())
+    assert "具體做法：" in fb and "lcd_fill_rect" in fb
+    assert "具體做法" not in genmod.verify_feedback(["沒有對應規則的問題"], FakeSim())
+
+
+def test_compile_hints_for_unknown_function():
+    out = "main.c:(.text+0x1be): undefined reference to `lcd_clear_row2'\nwarning: implicit declaration of function 'foo_bar'"
+    hs = genmod.compile_hints(out)
+    assert any("lcd_clear_row2()" in h for h in hs) and any("foo_bar()" in h for h in hs)
+    assert genmod.compile_hints("main.c:3:1: error: expected ';'") == []
+
+
+def test_repeated_code_skips_compile_and_demands_change():
+    checks = []
+    chat = make_chat([fence(GOOD), fence(GOOD), fence(GOOD.replace("led_toggle(0)", "led_toggle(2)"))])
+
+    def check(t):
+        checks.append(t)
+        return CheckResult(len(checks) >= 2, "src/main.c:1:1: error: boom")
+    r = generate("x", chat, check, max_rounds=3, log=lambda *_: None)
+    assert r.ok and r.rounds == 3 and len(checks) == 2            # 第 2 輪重複：不再編譯
+    assert "完全一樣" in chat.calls[2][-1]["content"] and "改變實作方式" in chat.calls[2][-1]["content"]
+
+
+def test_retry_rounds_raise_temperature_only_for_chat_fn_that_accepts_it():
+    temps = []
+
+    def chat(messages, temperature=None):
+        temps.append(temperature)
+        return fence(GOOD.replace("led_toggle(0)", f"led_toggle({len(temps) % 4})"))
+    generate("x", chat, lambda t: CheckResult(False, "src/main.c:1:1: error: boom"), max_rounds=3, log=lambda *_: None)
+    assert temps[0] is None and temps[1] == 0.5 and temps[2] > temps[1]
+    old = make_chat([fence(GOOD), fence(GOOD.replace("led_toggle(0)", "led_toggle(3)"))])      # 舊簽名 chat(messages) 仍可用
+    generate("x", old, lambda t: CheckResult(False, "x"), max_rounds=2, log=lambda *_: None)
+    assert len(old.calls) == 2
+
+
+def test_exhausted_rounds_return_best_compiled_candidate_not_last_failure(monkeypatch):
+    """第 1 輪能編譯但模擬有 1 項失敗；第 2 輪（最後一輪）連編譯都失敗：應輸出第 1 版，而不是壞掉的最後一版。"""
+    v1 = GOOD.replace("led_toggle(0)", "led_toggle(1)")
+    v2 = GOOD.replace("led_toggle(0)", "nope(0)")
+    chat = make_chat([fence(v1), fence(v2)])
+    monkeypatch.setattr(genmod, "_generic_checks", lambda result: ["仍有一項問題"])
+    r = generate("x", chat, lambda text: CheckResult("nope(0)" not in text, "src/main.c:1:1: error: nope"),
+                 max_rounds=2, log=lambda *_: None, sim_fn=lambda a, p: FakeSim([lcd_snap(1000)]))
+    assert not r.ok and r.rounds == 2
+    assert "led_toggle(1)" in r.app_code and "nope" not in r.app_code and "nope" not in r.main_c
+    assert r.verify_failures == ["仍有一項問題"]
+
+
+def test_exhausted_rounds_with_sim_failures_keeps_fewest_failures(monkeypatch):
+    v = [GOOD.replace("led_toggle(0)", f"led_toggle({i})").strip("\n") for i in (1, 2, 3)]
+    chat = make_chat([fence(x) for x in v])
+    fails = {v[0]: ["a", "b", "c"], v[1]: ["a"], v[2]: ["a", "b"]}
+
+    def sim_fn(app, plan):
+        r = FakeSim([lcd_snap(1000)])
+        r.code = app
+        return r
+    monkeypatch.setattr(genmod, "_generic_checks", lambda result: fails[result.code])
+    r = generate("x", chat, None, max_rounds=3, sim_fn=sim_fn, log=lambda *_: None)
+    assert not r.ok and r.verify_failures == ["a"] and "led_toggle(2)" in r.app_code     # 第 2 版失敗項最少

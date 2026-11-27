@@ -1,6 +1,7 @@
 """假 HAL 模擬器（sim.py / simcheck.py / nuc140_sim.h）的測試。沒有主機 C 編譯器就整個略過。"""
 import re
 import subprocess
+import time
 import tempfile
 from pathlib import Path
 
@@ -214,6 +215,127 @@ def test_event_cap_2000():
     assert r.exit == "ok" and len(r.events) == 2000
 
 
+# ---------------------------------------------------------------- 亮點外框與重心
+def test_lcd_bbox_single_pixel_vs_block():
+    one = run_sim(prog('    lcd_pixel(10, 20, 1);\n    lcd_update();'), duration_ms=50)
+    s = one.snap_at(50)
+    assert s["lcd_bbox"] == [10, 20, 10, 20] and s["lcd_cx"] == 10.0 and s["lcd_cy"] == 20.0 and s["lcd_lit"] == 1
+    blk = run_sim(prog('    lcd_fill_rect(30, 10, 6, 6, 1);\n    lcd_update();'), duration_ms=50)
+    s = blk.snap_at(50)
+    assert s["lcd_bbox"] == [30, 10, 35, 15] and s["lcd_cx"] == 32.5 and s["lcd_cy"] == 12.5 and s["lcd_lit"] == 36
+    # 跨頁（y 7 與 8 在不同頁）也要算對：重心是亮點平均，不是外框中心
+    L = run_sim(prog('    lcd_fill_rect(0, 6, 2, 4, 1);\n    lcd_pixel(5, 63, 1);\n    lcd_update();'), duration_ms=50).snap_at(50)
+    assert L["lcd_bbox"] == [0, 6, 5, 63] and L["lcd_cx"] == 1.0 and L["lcd_cy"] == round((6 + 7 + 8 + 9) * 2 / 9 + 63 / 9, 1)
+    assert isinstance(s["lcd_bbox"][0], int)
+
+
+def test_lcd_bbox_null_when_empty_or_not_shown():
+    empty = run_sim(prog('    lcd_update();\n    for (;;) delay_ms(10);'), duration_ms=100)
+    s = empty.snap_at(100)
+    assert s["lcd_bbox"] is None and s["lcd_cx"] is None and s["lcd_cy"] is None and s["lcd_lit"] == 0
+    # 只畫到 hal_fb、還沒 lcd_update：shown 緩衝仍是空的 → null
+    pend = run_sim(prog('    lcd_fill_rect(30, 10, 6, 6, 1);\n    for (;;) delay_ms(10);'), duration_ms=100).snap_at(100)
+    assert pend["lcd_pending"] is True and pend["lcd_bbox"] is None and pend["lcd_cx"] is None
+    # 清掉之後再更新，又回到 null
+    gone = run_sim(prog('    lcd_pixel(3, 3, 1); lcd_update(); delay_ms(10);\n    lcd_clear(); lcd_update();'),
+                   duration_ms=100, snapshots=[5, 50])
+    assert gone.snap_at(5)["lcd_bbox"] == [3, 3, 3, 3] and gone.snap_at(50)["lcd_bbox"] is None
+
+
+def test_lcd_bbox_counts_text_pixels():
+    s = run_sim(prog('    lcd_text(1, 2, "A");\n    lcd_update();'), duration_ms=50).snap_at(50)
+    x0, y0, x1, y1 = s["lcd_bbox"]
+    assert 12 <= x0 <= x1 <= 16 and 8 <= y0 <= y1 <= 15 and s["lcd_cx"] is not None
+
+
+def test_gfx_fields_exclude_text_cells():
+    """標題文字的亮點不能算進圖形亮點，否則單像素的「方塊」會被放行、移動的重心會被文字稀釋。"""
+    title = 'lcd_text(0, 0, "BOUNCING BLOCK");'
+    px = run_sim(prog(f'    {title}\n    lcd_pixel(60, 40, 1);\n    lcd_update();'), duration_ms=50).snap_at(50)
+    assert px["lcd_lit"] > 10 and px["lcd_gfx_lit"] == 1
+    assert px["lcd_gfx_cx"] == 60.0 and px["lcd_gfx_cy"] == 40.0
+    blk = run_sim(prog(f'    {title}\n    lcd_fill_rect(60, 40, 6, 6, 1);\n    lcd_update();'), duration_ms=50).snap_at(50)
+    assert blk["lcd_gfx_lit"] == 36 and blk["lcd_gfx_cx"] == 62.5
+    only_text = run_sim(prog(f'    {title}\n    lcd_update();'), duration_ms=50).snap_at(50)
+    assert only_text["lcd_gfx_lit"] == 0 and only_text["lcd_gfx_cx"] is None
+
+
+def test_lcd_cx_moves_back_and_forth():
+    body = ('    int x = 0, dx = 4;\n'
+            '    for (;;) {\n'
+            '        lcd_clear(); lcd_fill_rect(x, 28, 6, 6, 1); lcd_update();\n'
+            '        x += dx;\n'
+            '        if (x >= 120) { x = 120; dx = -4; } else if (x <= 0) { x = 0; dx = 4; }\n'
+            '        delay_ms(50);\n'
+            '    }')
+    r = run_sim(prog(body), duration_ms=3000, snapshots=list(range(100, 3000, 200)))
+    cx = [r.snap_at(t)["lcd_cx"] for t in range(100, 3000, 200)]
+    assert all(c is not None for c in cx)
+    peak = cx.index(max(cx))
+    assert 0 < peak < len(cx) - 1
+    assert cx[:peak + 1] == sorted(cx[:peak + 1]) and cx[0] < cx[peak]      # 先增加
+    assert cx[peak:] == sorted(cx[peak:], reverse=True) and cx[-1] < cx[peak]   # 再減少
+    assert all(r.snap_at(t)["lcd_bbox"][3] - r.snap_at(t)["lcd_bbox"][1] == 5 for t in range(100, 3000, 200))
+
+
+def test_from_dict_snapshot_fields_old_and_new_format():
+    old = SimResult.from_dict({"exit": "ok", "duration_ms": 1, "snapshots": [{"t": 0, "leds": 0, "seg": "    "}]})
+    assert old.snapshots[0]["lcd_bbox"] is None and old.snapshots[0]["lcd_cx"] is None and old.snapshots[0]["lcd_cy"] is None
+    new = SimResult.from_dict({"exit": "ok", "duration_ms": 1, "events": None,
+                               "snapshots": [{"t": 0, "lcd_bbox": [1, 2, 3, 4], "lcd_cx": 2.5, "lcd_cy": 3.0, "future": 7}]})
+    assert new.snapshots[0]["lcd_bbox"] == [1, 2, 3, 4] and new.snapshots[0]["lcd_cx"] == 2.5 and new.snapshots[0]["future"] == 7
+    assert new.events == [] and new.snap_at(0)["lcd_cy"] == 3.0
+
+
+# ---------------------------------------------------------------- 長時間模擬與事件上限
+def test_countdown_180s_runs_fast_and_seg_is_right():
+    body = ('    for (int i = 180; i >= 0; i--) { seg7_show(i); delay_ms(1000); }\n'
+            '    for (;;) delay_ms(100);')
+    t0 = time.time()
+    r = run_sim(prog(body), duration_ms=180000, snapshots=[500, 1500, 90500, 179500, 180000], timeout=15)
+    assert time.time() - t0 < 5
+    assert r.exit == "ok" and r.duration_ms == 180000
+    assert r.snap_at(500)["seg"] == " 180" and r.snap_at(1500)["seg"] == " 179"
+    assert r.snap_at(90500)["seg"] == "  90" and r.snap_at(179500)["seg"] == "   1"
+    # 虛擬時間在 180000 ms 結束：seg7_show(0) 要等第 181 次 delay 之後，不會被執行到
+    assert r.snap_at(180000)["seg"] == "   1" and r.snap_at(180000)["t"] == 180000
+    assert [(e["t"], e["text"]) for e in r.events_of("seg")][-2:] == [(178000, "   2"), (179000, "   1")]
+    assert len(r.events_of("seg")) == 180
+    assert generic_checks(r) == []
+
+
+def test_long_animation_keeps_state_events_and_snapshots():
+    body = ('    int x = 0, dx = 2;\n'
+            '    for (;;) {\n'
+            '        lcd_clear(); lcd_fill_rect(x, 20, 6, 6, 1); lcd_update();\n'
+            '        x += dx; if (x >= 120 || x <= 0) dx = -dx;\n'
+            '        if (millis() > 150000) led_write(9);\n'
+            '        delay_ms(50);\n'
+            '    }')
+    snaps = list(range(0, 180000, 5000))
+    t0 = time.time()
+    r = run_sim(prog(body), duration_ms=180000, snapshots=snaps)
+    assert time.time() - t0 < 5
+    assert r.exit == "ok" and len(r.events) <= 2000
+    assert len(r.snapshots) == len(snaps) + 1 and r.snapshots[-1]["t"] == 180000
+    assert all(s["lcd_bbox"] is not None for s in r.snapshots[1:])
+    # 高頻的 lcd／lcd_update 事件不會把後面的 led 事件擠掉；最後一次更新的時間也還在
+    assert [e["mask"] for e in r.events_of("led")] == [9]
+    assert r.events_of("lcd_update")[-1]["t"] >= 179900
+    times = [e["t"] for e in r.events]
+    assert times == sorted(times)
+    assert generic_checks(r) == []
+
+
+def test_state_events_survive_lcd_flood_early_and_late():
+    body = ('    for (int i = 0; i < 4000; i++) { lcd_clear(); lcd_pixel(i % 100, 5, 1); lcd_update(); delay_ms(10); }\n'
+            '    led_write(5); seg7_show(42);\n'
+            '    for (;;) delay_ms(10);')
+    r = run_sim(prog(body), duration_ms=60000)
+    assert r.events_of("led")[-1] == {"t": 40000, "type": "led", "mask": 5}
+    assert r.events_of("seg")[-1]["text"] == "  42"
+
+
 # ---------------------------------------------------------------- 標記與組裝
 def test_markers_paired_and_every_hw_has_sim():
     hal = read_data("nuc140_hal.h")
@@ -273,3 +395,10 @@ def test_sim_unavailable_without_compiler(monkeypatch):
 def test_env_override_for_host_cc(monkeypatch):
     monkeypatch.setenv("NUC140_HOST_CC", "mycc -m64")
     assert find_host_cc() == ["mycc", "-m64"]
+
+
+def test_lcd_clear_row_clears_only_that_row():
+    body = ('    lcd_text(1, 0, "KEY 1-9");\n    lcd_text(2, 0, "KEEP");\n    lcd_update();\n'
+            '    lcd_clear_row(1);\n    lcd_printf(1, 0, "KEY %d", 5);\n    lcd_update();')
+    s = run_sim(prog(body), duration_ms=50).snap_at(50)
+    assert s["lcd"][1].strip() == "KEY 5" and s["lcd"][2].strip() == "KEEP"          # 舊字不會疊在新字後面

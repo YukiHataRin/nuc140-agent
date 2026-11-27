@@ -1,4 +1,5 @@
 """產碼迴圈：模型寫程式 -> 合併成單檔 -> 實際編譯 -> 失敗就把錯誤餵回去重寫。"""
+import inspect
 import re
 from dataclasses import dataclass, field
 from typing import Callable
@@ -24,7 +25,7 @@ class GenResult:
     checked: bool
     verified: bool = False                 # 模擬驗證有跑且全部通過
     verify_failures: list[str] = field(default_factory=list)
-    plan: dict | None = None               # 需求清單（Plan.to_dict()）
+    plan: dict | None = None               # 需求規格（Plan.to_dict()）
 
 
 def extract_c(reply: str) -> str | None:
@@ -82,8 +83,72 @@ def _generic_checks(result) -> list[str]:
     return generic_checks(result)
 
 
-def verify_feedback(failures: list[str], result) -> str:
-    """把模擬失敗項目與結束時的畫面摘要，組成回饋給模型的訊息。"""
+# 失敗訊息 -> 具體做法。小模型只看到「哪裡不對」常常不會改，直接告訴它怎麼改
+FIX_HINTS: list[tuple[str, str]] = [
+    (r"圖形亮點", "畫方塊請用 lcd_fill_rect(x, y, 6, 6, 1)（至少 3x3 的實心方塊），不要只用 lcd_pixel；"
+                  "移動時每次先 lcd_clear() 再畫新位置，最後 lcd_update()。"),
+    (r"超出螢幕寬度被截斷", "每行最多 21 個字元，請把那串文字縮短（或拆成兩行）。"),
+    (r"預期 LCD 第 \d+ 行|列號可能放錯|列號",
+     "「第 N 行」對應的 row 是 N-1：第 1 行 = row 0、第 3 行 = row 2。請把 lcd_text／lcd_printf 的第一個參數改成正確的列號。"),
+    (r"只含數字|疊",
+     "要更新同一行的文字，先 lcd_clear_row(row) 清掉舊內容，再 lcd_printf(row, 0, ...) 寫新內容，否則新舊文字會疊在一起。"),
+    (r"LED 至少變化", "要「閃爍」就必須在迴圈裡重複 led_toggle()（或 led_write 交替 0xF 與 0）並搭配 delay_ms(200)，"
+                      "亮滅各至少兩次以上，不能只亮一下。"),
+    (r"還沒開始", "要等按鍵才開始：用 key_wait() 或 while (key_get() != 1) {} 等到按鍵再開始，開機後七段不要自己變動。"),
+    (r"從沒呼叫過? lcd_update|沒有呼叫 lcd_update|最後一次繪圖後", "畫完之後要呼叫 lcd_update()，畫面才會真的更新。"),
+    (r"方向.*移動|沒有轉向",
+     "移動要用變數記位置，每次迴圈改變位置並在碰到邊界時反向（dx = -dx）；每次移動後 lcd_clear()、重畫、lcd_update()，再 delay_ms(30~50)。"),
+    (r"卡住|沒有呼叫 delay_ms", "主迴圈裡一定要有 delay_ms() 或 key_get()／key_wait()，否則程式會卡住。"),
+]
+MAX_HINTS = 5
+UNKNOWN_FUNC_RE = re.compile(r"undefined reference to [`']([A-Za-z_]\w*)'|implicit declaration of function [`']([A-Za-z_]\w*)'")
+
+
+def hints_for(failures: list[str]) -> list[str]:
+    """依失敗訊息挑出具體的修改做法（去重、最多 MAX_HINTS 條）。"""
+    text = "\n".join(failures)
+    out: list[str] = []
+    for pattern, hint in FIX_HINTS:
+        if re.search(pattern, text) and hint not in out:
+            out.append(hint)
+    return out[:MAX_HINTS]
+
+
+def compile_hints(output: str) -> list[str]:
+    """編譯錯誤裡的「不存在的函式」：明講只能用 API 文件列出的函式。"""
+    names: list[str] = []
+    for m in UNKNOWN_FUNC_RE.finditer(output):
+        n = m.group(1) or m.group(2)
+        if n not in names:
+            names.append(n)
+    return [f"{n}() 不是 HAL 的函式，不存在。只能使用上面 API 文件列出的函式（要清除 LCD 某一行用 lcd_clear_row(row)）。"
+            for n in names[:3]]
+
+
+def _call_chat(chat_fn, messages: list[dict], temperature: float | None) -> str:
+    """chat_fn 若支援 temperature 參數就傳進去（重試時升溫避免模型重複同一個答案）；不支援就照舊呼叫。"""
+    if temperature is not None:
+        try:
+            params = inspect.signature(chat_fn).parameters
+        except (TypeError, ValueError):
+            params = {}
+        if "temperature" in params or any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values()):
+            return chat_fn(messages, temperature=temperature)
+    return chat_fn(messages)
+
+
+def _norm(code: str) -> str:
+    return re.sub(r"\s+", "", code)
+
+
+DERIVED_NOTE = ("（以上期望由需求規格推導；若你確信程式符合需求，"
+                "請維持原本正確的部分，只修改確實不符的地方）")
+
+
+def verify_feedback(failures: list[str], result, derived: bool = False) -> str:
+    """把模擬失敗項目與結束時的畫面摘要，組成回饋給模型的訊息。
+
+    failures 只放真正失敗的項目；derived=True 表示其中有由需求規格推導的檢查，會加註一句提醒。"""
     snap = None
     if hasattr(result, "snap_at"):
         snap = result.snap_at(getattr(result, "duration_ms", 0))
@@ -91,6 +156,11 @@ def verify_feedback(failures: list[str], result) -> str:
         snap = result.snapshots[-1]
     lines = ["程式能編譯，但在模擬執行時發現下列問題："]
     lines += [f"{i}. {f}" for i, f in enumerate(failures, 1)]
+    if derived:
+        lines.append(DERIVED_NOTE)
+    hints = hints_for(failures)
+    if hints:
+        lines += ["", "具體做法："] + [f"- {h}" for h in hints]
     lines += ["", "模擬結束時的畫面摘要："] + spec.snapshot_summary(snap)
     lines += ["", "請只修正這些問題、不要加沒有要求的功能，輸出完整程式，仍然只放在一個 ```c 區塊。"]
     return "\n".join(lines)
@@ -101,7 +171,7 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
              max_rounds: int = 3, log=print,
              plan_fn: "Callable[[str], spec.Plan | None] | None" = None,
              sim_fn: "Callable[[str, spec.Plan | None], object] | None" = None) -> GenResult:
-    """產碼迴圈。sim_fn 有給時，編譯通過後再做模擬驗證（通用檢查 + 需求清單），失敗同樣回饋給模型。"""
+    """產碼迴圈。sim_fn 有給時，編譯通過後再做模擬驗證（通用檢查 + 需求規格），失敗同樣回饋給模型。"""
     messages = build_messages(task)
     app_code = main_c = last_output = ""
     ok = ran_check = False
@@ -109,10 +179,14 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
     plan: spec.Plan | None = None
     plan_done = False
     verify_failures: list[str] = []
+    seen: set[str] = set()                         # 已經試過的程式（去空白後），偵測模型重複同一個答案
+    repeats = 0
+    cands: list[tuple[int, str, str, list[str]]] = []      # 能編譯的候選：(失敗項數, app, main, 失敗項)
     for rounds in range(1, max_rounds + 1):
         verify_failures = []
         log(f"[第 {rounds}/{max_rounds} 輪] 請模型產生程式…")
-        reply = chat_fn(messages)
+        temp = None if rounds == 1 else min(0.9, 0.5 + 0.15 * (rounds - 2) + 0.2 * repeats)   # 重試升溫
+        reply = _call_chat(chat_fn, messages, temp)
         messages.append({"role": "assistant", "content": reply})
 
         code = extract_c(reply)
@@ -121,6 +195,14 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
             log(f"  {last_output}")
             messages.append({"role": "user", "content": "你的回覆沒有程式碼。請只輸出一個 ```c 程式碼區塊，內含完整程式。"})
             continue
+        if seen and _norm(code) in seen:               # 和之前某一版完全一樣：不必再編譯模擬，直接要求它改
+            repeats += 1                                # last_output 保留上一輪真正的錯誤訊息，不要蓋掉
+            log("  模型重複輸出同一份程式，要求它依回饋修改")
+            messages.append({"role": "user", "content": (
+                "你這次輸出的程式和之前某一版完全一樣，上面列出的問題完全沒有修正。"
+                "請務必照「具體做法」修改程式碼（改變實作方式），不要重複同樣的答案；輸出完整程式，仍然只放在一個 ```c 區塊。")})
+            continue
+        seen.add(_norm(code))
         app_code = code
 
         try:
@@ -139,9 +221,11 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
             if not res.ok:
                 last_output = error_feedback(res.output, bundled.user_line_offset)
                 log("  編譯失敗，把錯誤訊息回饋給模型")
+                ch = compile_hints(res.output)
+                hint_text = ("\n具體做法：\n" + "\n".join(f"- {h}" for h in ch) + "\n") if ch else ""
                 messages.append({"role": "user", "content": (
                     "編譯失敗，錯誤訊息如下（行號是你的程式 app.c 的行號）：\n"
-                    f"{last_output}\n\n請修正後輸出完整的程式碼，仍然只放在一個 ```c 區塊。")})
+                    f"{last_output}\n{hint_text}\n請修正後輸出完整的程式碼，仍然只放在一個 ```c 區塊。")})
                 continue
             log("  編譯通過")
             last_output = res.output
@@ -154,14 +238,14 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
         # ---- 模擬驗證
         if plan_fn is not None and not plan_done:
             plan_done = True                       # 整個任務只規劃一次
-            log("  請模型整理需求檢查清單…")
+            log("  請模型整理需求規格…")
             try:
                 plan = plan_fn(task)
             except Exception as e:                 # 規劃失敗只降級，不中斷產碼
-                log(f"  需求清單產生失敗（{e}），只做通用模擬檢查")
+                log(f"  需求規格產生失敗（{e}），只做通用模擬檢查")
                 plan = None
             if plan is None:
-                log("  沒有取得需求清單，只做通用模擬檢查")
+                log("  沒有取得需求規格，只做通用模擬檢查")
             else:
                 for line in spec.plan_summary_lines(plan):
                     log(f"  {line}")
@@ -177,16 +261,23 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
             return GenResult(True, app_code, main_c, rounds, last_output, ran_check,
                              plan=plan.to_dict() if plan else None)
         failures = _generic_checks(result)
-        if plan is not None:
-            failures = failures + spec.evaluate(plan, result)
+        plan_failures = spec.evaluate(plan, result) if plan is not None else []
+        failures = failures + plan_failures
         if not failures:
             log("  模擬驗證通過")
             return GenResult(True, app_code, main_c, rounds, last_output, ran_check,
                              verified=True, plan=plan.to_dict() if plan else None)
         verify_failures = failures
+        cands.append((len(failures), app_code, main_c, failures))
         last_output = "模擬驗證未通過：\n" + "\n".join(failures)
         log(f"  模擬驗證發現 {len(failures)} 個問題，回饋給模型")
-        messages.append({"role": "user", "content": verify_feedback(failures, result)})
+        messages.append({"role": "user", "content": verify_feedback(failures, result, derived=bool(plan_failures))})
+    if cands:                                      # 用完輪數：輸出「能編譯且失敗項最少」的那一版（同分取較新的），而不是最後一版
+        best = min(enumerate(cands), key=lambda t: (t[1][0], -t[0]))[1]
+        if best[1] != app_code:
+            log(f"  改輸出失敗項最少的一版（{best[0]} 項未通過），最後一輪的版本比較差")
+        return GenResult(False, best[1], best[2], rounds, "模擬驗證未通過：\n" + "\n".join(best[3]), ran_check,
+                         verify_failures=best[3], plan=plan.to_dict() if plan else None)
     return GenResult(False, app_code, main_c, rounds, last_output, ran_check,
                      verify_failures=verify_failures, plan=plan.to_dict() if plan else None)
 
@@ -194,7 +285,8 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
 def make_plan_fn(chat_json: Callable[[list[dict], "dict | None"], str], log=print):
     """建立 plan_fn。chat_json(messages, response_format) -> 回覆文字（溫度請設 0）。
 
-    先帶 JSON schema 約束；伺服器回錯誤（例如不支援）就退回不帶約束重試一次，再用容錯解析。
+    模型只填行為規格（spec.parse_spec 容錯解析），驗收檢查由 spec.derive_plan 推導。
+    先帶 JSON schema 約束；伺服器回錯誤（例如不支援）就退回不帶約束重試一次。
     解析不了回傳 None（呼叫端會降級成只做通用檢查）。
     """
     def plan_fn(task: str) -> "spec.Plan | None":
@@ -206,12 +298,12 @@ def make_plan_fn(chat_json: Callable[[list[dict], "dict | None"], str], log=prin
             try:
                 text = chat_json(messages, None)
             except Exception as e2:
-                log(f"  需求清單請求失敗：{e2}")
+                log(f"  需求規格請求失敗：{e2}")
                 return None
         try:
-            return spec.parse_plan(text)
+            return spec.derive_plan(spec.parse_spec(text))
         except spec.PlanError as e:
-            log(f"  無法解析需求清單：{e}")
+            log(f"  無法解析行為規格：{e}")
             return None
     return plan_fn
 
@@ -220,7 +312,7 @@ DEFAULT_SIM_DURATION_MS = 3000
 
 
 def make_sim_fn(timeout: float = 15, cc: "list[str] | str | None" = None):
-    """建立 sim_fn：用 sim.run_sim 執行；按鍵、長度、快照時間點由需求清單決定。"""
+    """建立 sim_fn：用 sim.run_sim 執行；按鍵、長度、快照時間點由需求規格決定。"""
     def sim_fn(app_src: str, plan: "spec.Plan | None"):
         from . import sim
         if plan is not None:
