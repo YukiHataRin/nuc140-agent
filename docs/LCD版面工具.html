@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>LCD 版面工具（產生畫面說明）</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 "Microsoft JhengHei","Noto Sans TC",sans-serif;background:#f4f4f1;color:#222}
+header{padding:10px 16px;background:#2f3b2f;color:#fff}header h1{margin:0;font-size:18px}header p{margin:2px 0 0;font-size:12px;opacity:.85}
+.wrap{display:flex;gap:14px;padding:12px;align-items:flex-start;flex-wrap:wrap}
+.panel{background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px}
+#tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}#tabs button{border:1px solid #9a9;background:#eef3ee;border-radius:6px;padding:3px 10px;cursor:pointer}
+#tabs button.on{background:#2f3b2f;color:#fff}
+canvas{display:block;image-rendering:pixelated;border:2px solid #555;background:#b8c8a8;cursor:crosshair}
+.tools button,.row button{margin:2px;padding:4px 8px;border:1px solid #aaa;border-radius:5px;background:#fafafa;cursor:pointer}
+.tools button:hover{background:#e6efe6}
+#props label{display:inline-block;margin:3px 8px 3px 0}#props input[type=number]{width:62px}#props input[type=text]{width:180px}
+#list div{padding:2px 6px;border-radius:4px;cursor:pointer;font-size:13px}#list div.sel{background:#dfe9df}
+textarea{width:100%;font:13px/1.45 Consolas,"Microsoft JhengHei",monospace}
+.hint{font-size:12px;color:#666}.pos{font:13px Consolas,monospace;color:#333}
+h3{margin:4px 0 6px;font-size:15px}
+</style></head><body>
+<header><h1>LCD 版面工具 → 產生給 AI 的畫面說明</h1>
+<p>拖拉擺好每個畫面，按「產生說明」複製貼到 題目.txt 的「補充：」下面。只產生文字，不會改程式。座標都是左上角，畫面寬 128 高 64。</p></header>
+<div class="wrap">
+<div class="panel">
+ <div id="tabs"></div>
+ <div class="row"><button id="addScr">＋ 新畫面</button><button id="renScr">改名</button><button id="delScr">刪除這個畫面</button><button id="dupScr">複製這個畫面</button>
+  <label class="hint"><input type="checkbox" id="guide" checked> Line 0~3 輔助線</label></div>
+ <canvas id="cv" width="768" height="384"></canvas>
+ <div class="pos" id="pos">滑鼠位置：-</div>
+ <div class="tools"><b>新增：</b>
+  <button data-add="text">文字（Line）</button><button data-add="textxy">文字（自由位置）</button>
+  <button data-add="image">圖片 BMP</button><button data-add="name">我的名字</button><button data-add="id">學號</button><br>
+  <button data-add="line">直線</button><button data-add="dash">虛線</button><button data-add="rect">方框</button><button data-add="frect">實心方框</button>
+  <button data-add="circle">圓</button><button data-add="fcircle">實心圓</button><button data-add="grid">井字／格子</button><button data-add="o">O</button><button data-add="x">X</button>
+  <input type="file" id="bmpIn" accept=".bmp,image/bmp,image/*" multiple style="display:none">
+ </div>
+ <p class="hint">滑鼠移到能改大小的角上會變成<b>斜箭頭</b>，移到物件上變成<b>十字移動</b>。文字的大小用右邊「字型」選（標準 8x16、小字 5x7、極小 3x5），可勾「直排」；圖片和名字大小固定，只能移動。拖<b style="color:#d07010">橘色方塊</b>＝改大小（線的兩端、方框四個角、圓的半徑、O/X 大小、格子的格寬格高）。拖的時候按住 Shift：線鎖水平／垂直、方框變正方形、格子變正方格。方向鍵每次移 1 點（加 Shift 移 8 點）；Delete 刪除。</p>
+</div>
+<div class="panel" style="width:430px">
+ <h3>物件（由下到上，後面的蓋在前面上面）</h3>
+ <div id="list"></div>
+ <div class="row"><button id="up">往上一層</button><button id="down">往下一層</button><button id="del">刪除</button><button id="dup">複製這個物件</button></div>
+ <h3>移動幾 px（看移動後的畫面）</h3>
+ <div class="row">一次 <input id="mvStep" type="number" value="2" min="1" max="64" style="width:52px"> px
+  <button id="mvL">←</button><button id="mvU">↑</button><button id="mvD">↓</button><button id="mvR">→</button>
+  <label style="display:inline"><input type="checkbox" id="mvAll">整個畫面一起移</label>
+  <button id="mvOk">確定</button><button id="mvUndo">還原</button></div>
+ <div id="mvInfo" class="hint">先點一個物件（或勾「整個畫面一起移」），按箭頭看移動後長怎樣；不滿意按「還原」。鍵盤方向鍵也可以（一次 1 px，按住 Shift 一次 8 px）。Line 對齊的文字只能整行上下移。</div>
+ <h3>選取物件的設定</h3><div id="props" class="hint">先點一個物件</div>
+ <h3>這個畫面的其他說明</h3>
+ <label>什麼時候進入、按什麼／發生什麼離開（例：按 S 進入；生命 0 到【結束】）<textarea id="cond" rows="2"></textarea></label>
+ <label>動態（怎麼動、多快、碰到怎樣）<textarea id="dyn" rows="3"></textarea></label>
+ <label>七段／LED<textarea id="segled" rows="2"></textarea></label>
+</div>
+<div class="panel" style="flex:1;min-width:380px">
+ <div class="row"><button id="gen"><b>產生說明</b></button><button id="copy">複製</button><button id="save">存檔</button><button id="load">讀檔</button><input type="file" id="loadIn" accept=".json" style="display:none"></div>
+ <textarea id="out" rows="22" placeholder="按「產生說明」"></textarea>
+ <p class="hint">貼法：題目.txt 裡寫一行「補充：畫面版面如下（座標是左上角）」，再貼上這段。用到的 BMP 也要放進「題目圖片」資料夾，檔名要一樣。</p>
+</div>
+</div>
+<script>
+const DATA = {"font":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,240,0,0,0,0,0,0,0,207,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,240,0,0,240,0,0,0,0,0,0,0,192,48,192,48,0,200,57,207,57,15,9,1,0,224,16,16,248,16,16,96,0,48,65,66,255,66,68,56,0,192,32,16,224,32,224,24,0,1,194,49,12,115,136,68,56,0,224,16,16,224,0,0,0,120,133,130,141,112,162,158,66,0,0,0,0,0,0,0,0,240,0,0,0,0,0,0,0,192,48,8,4,0,0,0,0,31,96,128,0,0,0,0,0,4,8,48,192,0,0,0,0,0,128,96,31,0,0,0,0,0,0,0,0,0,0,0,0,68,40,254,40,68,0,0,0,0,0,0,128,0,0,0,0,8,8,8,255,8,8,8,0,0,0,0,0,0,0,0,0,176,112,0,0,0,0,0,0,0,0,0,0,0,0,0,0,128,128,128,128,0,0,0,0,0,0,0,0,0,0,0,0,192,192,0,0,0,0,0,0,0,0,128,112,0,0,0,0,224,28,3,0,0,0,0,0,192,32,16,16,32,192,0,0,63,64,128,128,64,63,0,0,32,240,0,0,0,0,0,0,128,255,128,0,0,0,0,0,96,16,16,16,32,192,0,0,192,160,144,136,134,193,0,0,32,16,16,16,224,0,0,0,128,128,130,131,68,56,0,0,0,0,128,96,240,0,0,0,24,22,17,16,255,16,0,0,0,240,16,16,16,16,0,0,128,129,129,129,66,60,0,0,128,64,32,16,16,16,0,0,63,66,129,129,66,60,0,0,112,16,16,16,144,112,0,0,0,0,224,28,3,0,0,0,192,32,16,16,32,192,0,0,56,69,130,130,69,56,0,0,192,32,16,16,32,192,0,0,131,132,136,72,36,31,0,0,0,0,0,0,0,0,0,0,195,195,0,0,0,0,0,0,192,192,0,0,0,0,0,0,176,112,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,40,40,68,68,130,0,0,0,0,0,0,0,0,0,0,136,136,136,136,136,136,136,136,0,0,0,0,0,0,0,0,130,68,68,40,40,16,0,0,224,16,16,16,32,192,0,0,0,0,216,6,1,0,0,0,192,32,16,144,144,16,160,192,63,64,143,144,144,143,80,95,0,0,128,112,128,0,0,0,128,240,143,8,143,240,128,0,16,240,16,16,16,32,192,0,128,255,130,130,130,69,56,0,192,32,16,16,16,32,112,0,63,64,128,128,128,128,64,0,16,240,16,16,16,96,128,0,128,255,128,128,128,96,31,0,16,240,16,16,16,16,112,0,128,255,130,130,130,135,224,0,16,240,16,16,16,16,112,0,128,255,130,2,2,7,0,0,192,32,16,16,32,112,0,0,63,64,128,128,132,124,4,0,16,240,16,0,16,240,16,0,128,255,130,2,130,255,128,0,16,240,16,0,0,0,0,0,128,255,128,0,0,0,0,0,0,0,16,240,16,0,0,0,64,128,128,127,0,0,0,0,16,240,16,128,80,48,16,0,128,255,131,12,176,192,128,0,16,240,16,0,0,0,0,0,128,255,128,128,128,192,32,0,16,240,128,0,128,240,16,0,128,255,131,60,131,255,128,0,16,240,192,0,16,240,16,0,128,255,128,15,48,255,0,0,128,96,16,16,16,96,128,0,31,96,128,128,128,96,31,0,16,240,16,16,16,32,192,0,128,255,132,4,4,2,1,0,224,24,4,4,4,24,224,0,7,24,32,32,96,152,135,0,16,240,16,16,16,32,192,0,128,255,132,12,52,194,129,0,192,32,16,16,16,32,112,0,224,65,130,130,132,72,48,0,48,16,16,240,16,16,48,0,0,0,128,255,128,0,0,0,16,240,16,0,16,240,16,0,0,127,128,128,128,127,0,0,16,240,16,0,16,240,16,0,0,1,30,224,30,1,0,0,16,240,16,192,16,240,16,0,0,15,240,15,240,15,0,0,16,112,144,0,144,112,16,0,128,224,153,6,153,224,128,0,16,112,144,0,144,112,16,0,0,0,131,252,131,0,0,0,112,16,16,16,16,208,48,0,192,176,136,134,129,128,224,0,252,4,4,0,0,0,0,0,255,128,128,0,0,0,0,0,112,128,0,0,0,0,0,0,0,3,28,224,0,0,0,0,4,4,252,0,0,0,0,0,128,128,255,0,0,0,0,0,0,0,0,0,0,0,0,0,128,96,24,6,24,96,128,0,0,0,0,0,0,0,0,0,128,128,128,128,128,128,128,128,0,0,0,0,0,0,0,0,32,96,64,128,0,0,0,0,0,0,0,0,0,0,0,0,102,145,137,73,254,128,0,0,16,240,0,0,0,0,0,0,0,127,129,129,66,60,0,0,0,0,0,0,0,0,0,0,60,66,129,129,129,66,0,0,0,0,0,16,240,0,0,0,60,66,129,129,127,128,0,0,0,0,0,0,0,0,0,0,60,74,137,137,138,76,0,0,0,0,224,16,16,32,0,0,1,129,255,129,1,0,0,0,128,64,64,64,128,64,0,0,83,172,164,164,163,64,0,0,16,240,0,0,0,0,0,0,128,255,1,1,254,128,0,0,0,176,0,0,0,0,0,0,129,255,128,0,0,0,0,0,0,0,128,204,0,0,0,0,64,128,128,127,0,0,0,0,16,240,0,0,0,0,0,0,128,255,152,37,195,129,0,0,16,240,0,0,0,0,0,0,128,255,128,0,0,0,0,0,0,0,0,0,0,0,0,0,129,254,1,254,1,254,128,0,0,0,0,0,0,0,0,0,129,254,1,1,254,128,0,0,0,0,0,0,0,0,0,0,60,66,129,129,66,60,0,0,64,128,64,64,128,0,0,0,128,255,160,32,16,15,0,0,0,128,64,64,128,64,0,0,15,16,32,160,255,128,0,0,0,0,0,0,0,0,0,0,129,255,130,1,1,0,0,0,0,0,0,0,0,0,0,0,230,73,137,145,146,103,0,0,0,0,192,0,0,0,0,0,1,1,127,129,129,64,0,0,0,0,0,0,0,0,0,0,1,127,128,129,127,128,0,0,0,0,0,0,0,0,0,0,1,7,57,192,57,7,1,0,0,0,0,0,0,0,0,0,1,31,225,28,225,31,1,0,0,0,0,0,0,0,0,0,129,231,24,24,231,129,0,0,64,192,64,0,64,192,64,0,128,129,70,56,6,1,0,0,0,0,0,0,0,0,0,0,195,161,145,137,133,195,0,0,0,240,8,0,0,0,0,0,2,125,128,0,0,0,0,0,240,0,0,0,0,0,0,0,255,0,0,0,0,0,0,0,8,240,0,0,0,0,0,0,128,125,2,0,0,0,0,0,0,0,0,0,0,0,0,0,192,32,32,96,192,128,128,96],"name":[0,196,98,241,8,16,8,28,22,17,241,18,20,24,16,0,0,72,8,14,232,8,2,50,66,254,0,18,98,2,254,0,0,0,255,9,73,73,233,73,73,73,73,249,73,79,0,0,0,0,0,127,0,33,25,5,65,65,63,1,5,9,49,0,0,64,111,48,55,16,16,136,132,255,16,24,132,128,127,0,0,112,31,2,2,126,35,34,34,6,26,19,42,38,66,0],"f57":[32,127,0,0,0,0,0,0,0,95,0,0,0,7,0,7,0,20,127,20,127,20,36,42,127,42,18,35,19,8,100,98,54,73,85,34,80,0,5,3,0,0,0,28,34,65,0,0,65,34,28,0,8,42,28,42,8,8,8,62,8,8,0,80,48,0,0,8,8,8,8,8,0,96,96,0,0,32,16,8,4,2,62,81,73,69,62,0,66,127,64,0,66,97,81,73,70,33,65,69,75,49,24,20,18,127,16,39,69,69,69,57,60,74,73,73,48,1,113,9,5,3,54,73,73,73,54,6,73,73,41,30,0,54,54,0,0,0,86,54,0,0,0,8,20,34,65,20,20,20,20,20,65,34,20,8,0,2,1,81,9,6,50,73,121,65,62,126,17,17,17,126,127,73,73,73,54,62,65,65,65,34,127,65,65,34,28,127,73,73,73,65,127,9,9,1,1,62,65,65,81,50,127,8,8,8,127,0,65,127,65,0,32,64,65,63,1,127,8,20,34,65,127,64,64,64,64,127,2,4,2,127,127,4,8,16,127,62,65,65,65,62,127,9,9,9,6,62,65,81,33,94,127,9,25,41,70,70,73,73,73,49,1,1,127,1,1,63,64,64,64,63,31,32,64,32,31,127,32,24,32,127,99,20,8,20,99,3,4,120,4,3,97,81,73,69,67,0,0,127,65,65,2,4,8,16,32,65,65,127,0,0,4,2,1,2,4,64,64,64,64,64,0,1,2,4,0,32,84,84,84,120,127,72,68,68,56,56,68,68,68,32,56,68,68,72,127,56,84,84,84,24,8,126,9,1,2,8,20,84,84,60,127,8,4,4,120,0,68,125,64,0,32,64,68,61,0,0,127,16,40,68,0,65,127,64,0,124,4,24,4,120,124,8,4,4,120,56,68,68,68,56,124,20,20,20,8,8,20,20,24,124,124,8,4,4,8,72,84,84,84,32,4,63,68,64,32,60,64,64,32,124,28,32,64,32,28,60,64,48,64,60,68,40,16,40,68,12,80,80,80,60,68,100,84,76,68,0,8,54,65,0,0,0,127,0,0,0,65,54,8,0,8,8,42,28,8,8,28,42],"small":[[7,5,5,5,7],[2,6,2,2,7],[7,1,7,4,7],[7,1,7,1,7],[5,5,7,1,1],[7,4,7,1,7],[7,4,7,5,7],[7,1,1,1,1],[7,5,7,5,7],[7,5,7,1,7],[2,5,7,5,5],[6,5,6,5,6],[3,4,4,4,3],[6,5,5,5,6],[7,4,6,4,7],[7,4,6,4,4],[3,4,5,5,3],[5,5,7,5,5],[7,2,2,2,7],[1,1,1,5,2],[5,5,6,5,5],[4,4,4,4,7],[5,7,7,5,5],[5,7,7,7,5],[2,5,5,5,2],[6,5,6,4,4],[2,5,5,7,3],[6,5,6,5,5],[3,4,2,1,6],[7,2,2,2,2],[5,5,5,5,7],[5,5,5,5,2],[5,5,7,7,5],[5,5,2,5,5],[5,5,2,2,2],[7,1,2,4,7]]};
+const S = 6, W = 128, H = 64;
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+let doc = { screens: [ { name: '開機', items: [], dyn: '', segled: '' } ], cur: 0 };
+let sel = -1, drag = null;
+const scr = () => doc.screens[doc.cur];
+const $ = id => document.getElementById(id);
+const kx = v => Math.max(0, Math.min(127, Math.round(v))), ky = v => Math.max(0, Math.min(63, Math.round(v)));
+function save() { try { localStorage.setItem('lcdLayoutDoc', JSON.stringify(doc)); } catch (e) {} }
+function loadLocal() { try { const t = localStorage.getItem('lcdLayoutDoc'); if (t) doc = JSON.parse(t); } catch (e) {} }
+
+/* ---------- pixel buffer ---------- */
+let buf;
+function clr() { buf = new Uint8Array(W * H); }
+function px(x, y, c) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; buf[i] = c === 2 ? buf[i] ^ 1 : (c ? 1 : 0); }
+function line(x0, y0, x1, y1, c, dash, gap) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  let dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx - dy, k = 0;
+  const cyc = dash ? dash + gap : 1;
+  for (;;) { if (!dash || k % cyc < dash) px(x0, y0, c); k++; if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 > -dy) { err -= dy; x0 += sx; } if (e2 < dx) { err += dx; y0 += sy; } }
+}
+function rect(x, y, w, h, c) { line(x, y, x + w - 1, y, c); line(x, y + h - 1, x + w - 1, y + h - 1, c); line(x, y, x, y + h - 1, c); line(x + w - 1, y, x + w - 1, y + h - 1, c); }
+function frect(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c); }
+function circ(cx0, cy0, r, c, fill) {
+  let x = r, y = 0, e = 1 - r;
+  while (x >= y) {
+    if (fill) { line(cx0 - x, cy0 + y, cx0 + x, cy0 + y, c); line(cx0 - x, cy0 - y, cx0 + x, cy0 - y, c); line(cx0 - y, cy0 + x, cx0 + y, cy0 + x, c); line(cx0 - y, cy0 - x, cx0 + y, cy0 - x, c); }
+    else { [[x, y], [y, x], [-y, x], [-x, y], [-x, -y], [-y, -x], [y, -x], [x, -y]].forEach(p => px(cx0 + p[0], cy0 + p[1], c)); }
+    y++; if (e < 0) e += 2 * y + 1; else { x--; e += 2 * (y - x) + 1; }
+  }
+}
+function glyph(ch, x, y, c) {
+  let k = ch.charCodeAt(0) - 32; if (k < 0 || k > 94) k = 31; /* ? */
+  for (let dx = 0; dx < 8; dx++) for (let dy = 0; dy < 16; dy++) if ((DATA.font[k * 16 + dx + (dy >> 3) * 8] >> (dy & 7)) & 1) px(x + dx, y + dy, c);
+}
+const FONT = { '16': { w: 8, h: 16, name: '標準 8x16' }, '57': { w: 6, h: 8, name: '小字 5x7' }, '35': { w: 4, h: 5, name: '極小 3x5' } };
+function glyph57(ch, x, y, c) { let k = ch.charCodeAt(0) - 32; if (k < 0 || k > 95) k = 31; for (let dx = 0; dx < 5; dx++) for (let dy = 0; dy < 8; dy++) if ((DATA.f57[k * 5 + dx] >> dy) & 1) px(x + dx, y + dy, c); }
+function glyph35(ch, x, y, c) {
+  let idx = -1; if (ch >= '0' && ch <= '9') idx = ch.charCodeAt(0) - 48; else if (/[a-z]/i.test(ch)) idx = 10 + ch.toLowerCase().charCodeAt(0) - 97;
+  for (let dy = 0; dy < 5; dy++) { let row = idx >= 0 ? DATA.small[idx][dy] : 0; if (ch === '-' && dy === 2) row = 7; if (ch === ':' && (dy === 1 || dy === 3)) row = 2; if (ch === '.' && dy === 4) row = 2; if (ch === '!' && dy !== 3) row = 2;
+    for (let dx = 0; dx < 3; dx++) if (row & (1 << (2 - dx))) px(x + dx, y + dy, c); }
+}
+function text(s, x, y, c, font, vert) {
+  const f = FONT[font || '16']; const g = font === '57' ? glyph57 : font === '35' ? glyph35 : glyph;
+  for (let i = 0; i < s.length; i++) g(s[i], vert ? x : x + i * f.w, vert ? y + i * f.h : y, c);
+}
+function bits(b, w, h, x, y, mode, flip) {
+  for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+    const on = (b[(yy >> 3) * w + xx] >> (yy & 7)) & 1; const tx = flip ? x + w - 1 - xx : x + xx;
+    if (on) px(tx, y + yy, mode === 2 ? 2 : 1); else if (mode === 1) px(tx, y + yy, 0);
+  }
+}
+
+
+function imgBits(it) {   /* 依目前寬高從原圖等比例取樣（最近點） */
+  if (!it.bits0) { it.bits0 = it.bits; it.w0 = it.w; it.h0 = it.h; }
+  if (it.w === it.w0 && it.h === it.h0) return it.bits0;
+  const b = new Array(it.w * Math.ceil(it.h / 8)).fill(0);
+  for (let y = 0; y < it.h; y++) for (let x = 0; x < it.w; x++) {
+    const sx = Math.min(it.w0 - 1, Math.floor(x * it.w0 / it.w)), sy = Math.min(it.h0 - 1, Math.floor(y * it.h0 / it.h));
+    if ((it.bits0[(sy >> 3) * it.w0 + sx] >> (sy & 7)) & 1) b[(y >> 3) * it.w + x] |= 1 << (y & 7);
+  }
+  return b;
+}
+function setImgW(it, nw) { if (!it.w0) { it.w0 = it.w; it.h0 = it.h; it.bits0 = it.bits; } it.w = nw; it.h = Math.max(1, Math.min(64, Math.round(it.h0 * nw / it.w0))); }
+function imgScaled(it) { return it.w0 && (it.w !== it.w0 || it.h !== it.h0); }
+function intScale(it) { return it.w0 && it.w % it.w0 === 0 && it.h === it.h0 * (it.w / it.w0) && it.w / it.w0 >= 2 ? it.w / it.w0 : 0; }
+function scaledName(it) { return it.name + '_' + it.w + 'x' + it.h; }
+function downloadBmp(it) {   /* 24 位元 BMP，白底黑點 */
+  const w = it.w, h = it.h, b = imgBits(it), row = (w * 3 + 3) & ~3, size = 54 + row * h;
+  const buf = new ArrayBuffer(size), v = new DataView(buf);
+  v.setUint8(0, 66); v.setUint8(1, 77); v.setUint32(2, size, true); v.setUint32(10, 54, true); v.setUint32(14, 40, true);
+  v.setInt32(18, w, true); v.setInt32(22, h, true); v.setUint16(26, 1, true); v.setUint16(28, 24, true); v.setUint32(34, row * h, true);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const on = (b[(y >> 3) * w + x] >> (y & 7)) & 1, o = 54 + (h - 1 - y) * row + x * 3, c = on ? 0 : 255; v.setUint8(o, c); v.setUint8(o + 1, c); v.setUint8(o + 2, c); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'image/bmp' })); a.download = scaledName(it) + '.bmp'; a.click();
+}
+/* ---------- items ---------- */
+function textWidth(s) { return s.length * 8; }
+function tw(it) { const f = FONT[it.font || '16']; return it.vert ? f.w : it.s.length * f.w; }
+function th(it) { const f = FONT[it.font || '16']; return it.vert ? it.s.length * f.h : f.h; }
+function textPos(it) {
+  if (it.t === 'textxy' || it.t === 'id' && it.free) return [it.x, it.y];
+  const w = tw(it); const y = it.line * 16;
+  return [it.align === 'center' ? Math.floor((W - w) / 2) : it.align === 'right' ? W - w : 0, y];
+}
+function bbox(it) {
+  switch (it.t) {
+    case 'text': case 'textxy': case 'id': { const p = textPos(it); return [p[0], p[1], tw(it), th(it)]; }
+    case 'image': return [it.x, it.y, it.w, it.h];
+    case 'name': return [it.x, it.y, 48, 16];
+    case 'line': case 'dash': return [Math.min(it.x0, it.x1), Math.min(it.y0, it.y1), Math.abs(it.x1 - it.x0) + 1, Math.abs(it.y1 - it.y0) + 1];
+    case 'rect': case 'frect': return [it.x, it.y, it.w, it.h];
+    case 'circle': case 'fcircle': return [it.cx - it.r, it.cy - it.r, 2 * it.r + 1, 2 * it.r + 1];
+    case 'grid': return [it.x, it.y, it.cols * it.cw + 1, it.rows * it.ch + 1];
+    case 'o': case 'x': return [it.x, it.y, it.size, it.size];
+  }
+  return [0, 0, 0, 0];
+}
+function drawItem(it) {
+  switch (it.t) {
+    case 'text': case 'textxy': case 'id': { const p = textPos(it); if (it.inv) { frect(p[0], p[1], tw(it), th(it), 1); text(it.s, p[0], p[1], 0, it.font, it.vert); } else text(it.s, p[0], p[1], 1, it.font, it.vert); break; }
+    case 'image': bits(imgBits(it), it.w, it.h, it.x, it.y, it.mode, it.flip); break;
+    case 'name': bits(DATA.name, 48, 16, it.x, it.y, 0, 0); break;
+    case 'line': line(it.x0, it.y0, it.x1, it.y1, 1); break;
+    case 'dash': line(it.x0, it.y0, it.x1, it.y1, 1, it.dash, it.gap); break;
+    case 'rect': rect(it.x, it.y, it.w, it.h, 1); break;
+    case 'frect': frect(it.x, it.y, it.w, it.h, 1); break;
+    case 'circle': circ(it.cx, it.cy, it.r, 1, false); break;
+    case 'fcircle': circ(it.cx, it.cy, it.r, 1, true); break;
+    case 'grid': {
+      const x1 = it.x + it.cols * it.cw, y1 = it.y + it.rows * it.ch;
+      for (let c = it.border ? 0 : 1; c <= (it.border ? it.cols : it.cols - 1); c++) line(it.x + c * it.cw, it.y, it.x + c * it.cw, y1, 1);
+      for (let r = it.border ? 0 : 1; r <= (it.border ? it.rows : it.rows - 1); r++) line(it.x, it.y + r * it.ch, x1, it.y + r * it.ch, 1);
+      break; }
+    case 'o': circ(it.x + Math.floor(it.size / 2), it.y + Math.floor(it.size / 2), Math.max(1, Math.floor(it.size / 2) - 1), 1, false); break;
+    case 'x': if (it.style === 'plus') { const m = Math.floor(it.size / 2); line(it.x + m, it.y, it.x + m, it.y + it.size - 1, 1); line(it.x, it.y + m, it.x + it.size - 1, it.y + m, 1); } else { line(it.x, it.y, it.x + it.size - 1, it.y + it.size - 1, 1); line(it.x + it.size - 1, it.y, it.x, it.y + it.size - 1, 1); } break;
+  }
+}
+function render() {
+  clr(); scr().items.forEach(drawItem);
+  cx.fillStyle = '#b8c8a8'; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.fillStyle = '#1d2a1d';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (buf[y * W + x]) cx.fillRect(x * S, y * S, S, S);
+  if ($('guide').checked) { cx.strokeStyle = 'rgba(60,90,160,.55)'; cx.setLineDash([6, 4]); for (let l = 1; l < 4; l++) { cx.beginPath(); cx.moveTo(0, l * 16 * S + .5); cx.lineTo(cv.width, l * 16 * S + .5); cx.stroke(); } cx.beginPath(); cx.moveTo(64 * S + .5, 0); cx.lineTo(64 * S + .5, cv.height); cx.stroke(); cx.setLineDash([]);
+    cx.fillStyle = 'rgba(60,90,160,.8)'; cx.font = '11px sans-serif'; for (let l = 0; l < 4; l++) cx.fillText('Line ' + l, 3, l * 16 * S + 12); }
+  const si = scr().items[sel];
+  cx.fillStyle = '#d07010'; handles(si).forEach(q => cx.fillRect(q.x * S - 4, q.y * S - 4, S + 8, S + 8));
+  if (sel >= 0 && scr().items[sel]) { const b = bbox(scr().items[sel]); cx.strokeStyle = '#d07010'; cx.lineWidth = 2; cx.strokeRect(b[0] * S - 2, b[1] * S - 2, b[2] * S + 4, b[3] * S + 4); cx.lineWidth = 1; }
+  renderTabs(); renderList(); save();
+}
+
+/* ---------- labels & props ---------- */
+const NAMES = { text: '文字', textxy: '文字', id: '學號', image: '圖片', name: '我的名字', line: '直線', dash: '虛線', rect: '方框', frect: '實心方框', circle: '圓', fcircle: '實心圓', grid: '格子', o: 'O', x: 'X' };
+function label(it) {
+  if (it.t === 'x') return it.style === 'plus' ? '＋' : 'X';
+  if (it.t === 'text' || it.t === 'textxy' || it.t === 'id') return NAMES[it.t] + ' "' + it.s + '"';
+  if (it.t === 'image') return '圖片 ' + (imgScaled(it) && !intScale(it) ? scaledName(it) : it.name);
+  return NAMES[it.t];
+}
+function renderTabs() {
+  const t = $('tabs'); t.innerHTML = '';
+  doc.screens.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s.name; if (i === doc.cur) b.className = 'on'; b.onclick = () => { doc.cur = i; sel = -1; syncScreenFields(); render(); showProps(); }; t.appendChild(b); });
+}
+function renderList() {
+  const l = $('list'); l.innerHTML = '';
+  scr().items.forEach((it, i) => { const d = document.createElement('div'); d.textContent = (i + 1) + '. ' + label(it); if (i === sel) d.className = 'sel'; d.onclick = () => { sel = i; render(); showProps(); }; l.appendChild(d); });
+}
+const FIELDS = {
+  text: [['s', '文字', 'text'], ['line', 'Line(0~3)', 'num'], ['align', '對齊', 'sel', [['left', '靠左'], ['center', '置中'], ['right', '靠右']]], ['inv', '反白', 'chk'], ['font', '字型', 'sel', [['16', '標準 8x16'], ['57', '小字 5x7'], ['35', '極小 3x5（只有數字英文）']]], ['vert', '直排（由上往下）', 'chk'], ['live', '★會變（數字或位置隨遊戲改變，這裡只是範例）', 'chk']],
+  id: [['line', 'Line(0~3)', 'num'], ['align', '對齊', 'sel', [['left', '靠左'], ['center', '置中'], ['right', '靠右']]], ['inv', '反白', 'chk'], ['font', '字型', 'sel', [['16', '標準 8x16'], ['57', '小字 5x7'], ['35', '極小 3x5（只有數字英文）']]], ['vert', '直排（由上往下）', 'chk']],
+  textxy: [['s', '文字', 'text'], ['x', 'x', 'num'], ['y', 'y', 'num'], ['inv', '反白', 'chk'], ['font', '字型', 'sel', [['16', '標準 8x16'], ['57', '小字 5x7'], ['35', '極小 3x5（只有數字英文）']]], ['vert', '直排（由上往下）', 'chk'], ['live', '★會變（數字或位置隨遊戲改變，這裡只是範例）', 'chk']],
+  image: [['name', '圖片名稱(=BMP檔名)', 'text'], ['x', 'x', 'num'], ['y', 'y', 'num'], ['mode', '疊法', 'sel', [[0, '透明（只畫黑點）'], [1, '不透明（蓋住背景）'], [2, '反相']]], ['flip', '左右翻轉', 'chk'], ['live', '★會變（數字或位置隨遊戲改變，這裡只是範例）', 'chk']],
+  name: [['x', 'x', 'num'], ['y', 'y', 'num'], ['live', '★會變（數字或位置隨遊戲改變，這裡只是範例）', 'chk']],
+  line: [['x0', '起點x', 'num'], ['y0', '起點y', 'num'], ['x1', '終點x', 'num'], ['y1', '終點y', 'num'], ['live', '★會變（數字或位置隨遊戲改變，這裡只是範例）', 'chk']],
+  dash: [['x0', '起點x', 'num'], ['y0', '起點y', 'num'], ['x1', '終點x', 'num'], ['y1', '終點y', 'num'], ['dash', '實線點數', 'num'], ['gap', '空白點數', 'num']],
+  rect: [['x', 'x', 'num'], ['y', 'y', 'num'], ['w', '寬', 'num'], ['h', '高', 'num'], ['live', '★會變（數字或位置隨遊戲改變，這裡只是範例）', 'chk']],
+  frect: [['x', 'x', 'num'], ['y', 'y', 'num'], ['w', '寬', 'num'], ['h', '高', 'num'], ['live', '★會變（數字或位置隨遊戲改變，這裡只是範例）', 'chk']],
+  circle: [['cx', '圓心x', 'num'], ['cy', '圓心y', 'num'], ['r', '半徑', 'num'], ['live', '★會變（數字或位置隨遊戲改變，這裡只是範例）', 'chk']],
+  fcircle: [['cx', '圓心x', 'num'], ['cy', '圓心y', 'num'], ['r', '半徑', 'num'], ['live', '★會變（數字或位置隨遊戲改變，這裡只是範例）', 'chk']],
+  grid: [['x', '左上x', 'num'], ['y', '左上y', 'num'], ['cols', '欄數', 'num'], ['rows', '列數', 'num'], ['cw', '格寬', 'num'], ['ch', '格高', 'num'], ['border', '畫外框', 'chk']],
+  o: [['x', 'x', 'num'], ['y', 'y', 'num'], ['size', '大小', 'num'], ['live', '★會變（數字或位置隨遊戲改變，這裡只是範例）', 'chk']],
+  x: [['x', 'x', 'num'], ['y', 'y', 'num'], ['size', '大小', 'num'], ['style', '樣式', 'sel', [['x', 'X 斜叉'], ['plus', '＋ 直橫十字']]], ['live', '★會變（數字或位置隨遊戲改變，這裡只是範例）', 'chk']]
+};
+function showProps() {
+  const p = $('props'); const it = scr().items[sel];
+  if (!it) { p.innerHTML = '先點一個物件'; return; }
+  p.innerHTML = '';
+  FIELDS[it.t].forEach(f => {
+    const lab = document.createElement('label'); lab.textContent = f[1] + ' ';
+    let inp;
+    if (f[2] === 'sel') { inp = document.createElement('select'); f[3].forEach(o => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; inp.appendChild(op); }); inp.value = it[f[0]]; inp.onchange = () => { it[f[0]] = isNaN(+inp.value) ? inp.value : +inp.value; render(); }; }
+    else if (f[2] === 'chk') { inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!it[f[0]]; inp.onchange = () => { it[f[0]] = inp.checked ? 1 : 0; render(); }; }
+    else { inp = document.createElement('input'); inp.type = f[2] === 'num' ? 'number' : 'text'; inp.value = it[f[0]]; inp.oninput = () => { it[f[0]] = f[2] === 'num' ? (parseInt(inp.value, 10) || 0) : inp.value; if (f[0] === 'line') it.line = Math.max(0, Math.min(3, it.line)); render(); }; }
+    lab.appendChild(inp); p.appendChild(lab);
+  });
+  if (it.t === 'line' || it.t === 'dash') {
+    const d = document.createElement('div');
+    [['變水平（橫）', () => { it.y1 = it.y0; }], ['變垂直（直）', () => { it.x1 = it.x0; }], ['橫跨整個畫面寬', () => { it.y1 = it.y0; it.x0 = 0; it.x1 = W - 1; }], ['直通整個畫面高', () => { it.x1 = it.x0; it.y0 = 0; it.y1 = H - 1; }]].forEach(q => {
+      const b = document.createElement('button'); b.textContent = q[0]; b.onclick = () => { q[1](); render(); showProps(); }; d.appendChild(b); });
+    const h = document.createElement('div'); h.textContent = '長度約 ' + Math.max(Math.abs(it.x1 - it.x0), Math.abs(it.y1 - it.y0)) + ' 點。拖橘色端點可改長短方向（按住 Shift 鎖水平或垂直）。';
+    p.appendChild(d); p.appendChild(h);
+  }
+  if (it.t === 'image') {
+    const n = document.createElement('div');
+    const lab = document.createElement('label'); lab.textContent = '寬（高自動等比例） ';
+    const inp = document.createElement('input'); inp.type = 'number'; inp.value = it.w; inp.min = 2; inp.max = 128;
+    inp.onchange = () => { setImgW(it, Math.max(2, Math.min(128, parseInt(inp.value, 10) || it.w))); render(); showProps(); };
+    lab.appendChild(inp); n.appendChild(lab);
+    const info = document.createElement('div'); info.textContent = '目前 ' + it.w + '×' + it.h + '（原圖 ' + (it.w0 || it.w) + '×' + (it.h0 || it.h) + '）。拖右下角橘色方塊等比例縮放。'; n.appendChild(info);
+    const rb = document.createElement('button'); rb.textContent = '回原尺寸'; rb.onclick = () => { setImgW(it, it.w0 || it.w); render(); showProps(); }; n.appendChild(rb);
+    if (imgScaled(it) && !intScale(it)) {
+      const db = document.createElement('button'); db.textContent = '下載縮放後的 BMP（' + scaledName(it) + '.bmp）'; db.onclick = () => downloadBmp(it); n.appendChild(db);
+      const tip = document.createElement('div'); tip.textContent = '不是整數倍：要下載這張、放進「題目圖片」，AI 才會用這個尺寸。'; n.appendChild(tip);
+    } else if (intScale(it)) { const tip = document.createElement('div'); tip.textContent = '剛好是 ' + intScale(it) + ' 倍：板子可以直接放大，不用另存圖。'; n.appendChild(tip); }
+    p.appendChild(n);
+  }
+}
+function syncScreenFields() { $('cond').value = scr().cond || ''; $('dyn').value = scr().dyn || ''; $('segled').value = scr().segled || ''; }
+$('cond').oninput = () => { scr().cond = $('cond').value; save(); };
+$('dyn').oninput = () => { scr().dyn = $('dyn').value; save(); };
+$('segled').oninput = () => { scr().segled = $('segled').value; save(); };
+
+/* ---------- add ---------- */
+function add(it) { scr().items.push(it); sel = scr().items.length - 1; render(); showProps(); }
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+  const t = b.dataset.add;
+  if (t === 'image') { $('bmpIn').click(); return; }
+  const d = {
+    text: { t: 'text', s: 'Score:0', line: 0, align: 'left', inv: 0 },
+    textxy: { t: 'textxy', s: 'TEXT', x: 40, y: 24, inv: 0 },
+    id: { t: 'id', s: 'D0000000', line: 2, align: 'center', inv: 0 },
+    name: { t: 'name', x: 40, y: 16 },
+    line: { t: 'line', x0: 0, y0: 56, x1: 127, y1: 56 },
+    dash: { t: 'dash', x0: 0, y0: 32, x1: 127, y1: 32, dash: 4, gap: 2 },
+    rect: { t: 'rect', x: 0, y: 0, w: 128, h: 64 },
+    frect: { t: 'frect', x: 60, y: 0, w: 8, h: 8 },
+    circle: { t: 'circle', cx: 64, cy: 32, r: 10 },
+    fcircle: { t: 'fcircle', cx: 64, cy: 32, r: 4 },
+    grid: { t: 'grid', x: 40, y: 8, cols: 3, rows: 3, cw: 16, ch: 16, border: 0 },
+    o: { t: 'o', x: 42, y: 10, size: 12 },
+    x: { t: 'x', x: 58, y: 10, size: 12 }
+  }[t];
+  add(JSON.parse(JSON.stringify(d)));
+});
+$('bmpIn').onchange = e => {
+  Array.from(e.target.files).forEach(f => {
+    const url = URL.createObjectURL(f); const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (w > 128 || h > 64) { alert(f.name + ' 是 ' + w + '×' + h + '，超過 LCD 128×64，不能當素材'); return; }
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, w, h).data; const b = new Array(w * Math.ceil(h / 8)).fill(0);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; const lum = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; if (d[i + 3] >= 128 && lum < 128) b[(y >> 3) * w + x] |= 1 << (y & 7); }
+      add({ t: 'image', name: f.name.replace(/\.[^.]+$/, ''), w, h, w0: w, h0: h, bits0: b, x: 0, y: 0, mode: 0, flip: 0 });
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => alert(f.name + ' 讀不出來');
+    img.src = url;
+  });
+  e.target.value = '';
+};
+
+/* ---------- mouse ---------- */
+function mpos(e) { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / (r.width / W)), Math.floor((e.clientY - r.top) / (r.height / H))]; }
+function hit(x, y) { const its = scr().items; for (let i = its.length - 1; i >= 0; i--) { const b = bbox(its[i]); if (x >= b[0] - 1 && y >= b[1] - 1 && x <= b[0] + b[2] && y <= b[1] + b[3]) return i; } return -1; }
+function moveBy(it, dx, dy) {
+  if (it.t === 'line' || it.t === 'dash') { it.x0 += dx; it.x1 += dx; it.y0 += dy; it.y1 += dy; }
+  else if (it.t === 'circle' || it.t === 'fcircle') { it.cx += dx; it.cy += dy; }
+  else if (it.t === 'text' || (it.t === 'id' && !it.free)) { /* Line 文字：上下換行，左右換對齊 */
+    it.acc = (it.acc || 0) + dy; while (it.acc >= 16) { it.line = Math.min(3, it.line + 1); it.acc -= 16; } while (it.acc <= -16) { it.line = Math.max(0, it.line - 1); it.acc += 16; }
+    it.accx = (it.accx || 0) + dx; const order = ['left', 'center', 'right'];
+    while (it.accx >= 24) { it.align = order[Math.min(2, order.indexOf(it.align) + 1)]; it.accx -= 24; } while (it.accx <= -24) { it.align = order[Math.max(0, order.indexOf(it.align) - 1)]; it.accx += 24; }
+  }
+  else { it.x += dx; it.y += dy; }
+}
+let endDrag = null;
+function handles(it) {
+  if (!it) return [];
+  switch (it.t) {
+    case 'line': case 'dash': return [{ k: 'p0', x: it.x0, y: it.y0 }, { k: 'p1', x: it.x1, y: it.y1 }];
+    case 'rect': case 'frect': return [{ k: 'tl', x: it.x, y: it.y }, { k: 'tr', x: it.x + it.w - 1, y: it.y }, { k: 'bl', x: it.x, y: it.y + it.h - 1 }, { k: 'br', x: it.x + it.w - 1, y: it.y + it.h - 1 }];
+    case 'circle': case 'fcircle': return [{ k: 'r', x: it.cx + it.r, y: it.cy }];
+    case 'o': case 'x': return [{ k: 'size', x: it.x + it.size - 1, y: it.y + it.size - 1 }];
+    case 'grid': return [{ k: 'cell', x: it.x + it.cols * it.cw, y: it.y + it.rows * it.ch }];
+    case 'image': return [{ k: 'img', x: it.x + it.w - 1, y: it.y + it.h - 1 }];
+  }
+  return [];
+}
+const CURSOR = { img: 'nwse-resize', tl: 'nwse-resize', br: 'nwse-resize', tr: 'nesw-resize', bl: 'nesw-resize', r: 'ew-resize', size: 'nwse-resize', cell: 'nwse-resize', p0: 'crosshair', p1: 'crosshair' };
+function handleAt(p) {   /* 先找選取中的物件，再由上到下找其他物件的角 */
+  const its = scr().items; const order = [];
+  if (sel >= 0) order.push(sel);
+  for (let i = its.length - 1; i >= 0; i--) if (i !== sel) order.push(i);
+  for (const i of order) for (const h of handles(its[i])) if (Math.abs(p[0] - h.x) <= 2 && Math.abs(p[1] - h.y) <= 2) return { i, k: h.k };
+  return null;
+}
+cv.onmousedown = e => {
+  const p = mpos(e); const h = handleAt(p);
+  if (h) { sel = h.i; endDrag = h.k; drag = p; render(); showProps(); return; }
+  endDrag = null; sel = hit(p[0], p[1]); drag = sel >= 0 ? p : null; render(); showProps();
+};
+cv.onmousemove = e => {
+  const p = mpos(e); $('pos').textContent = '滑鼠位置：(' + p[0] + ', ' + p[1] + ')　在 Line ' + Math.min(3, Math.max(0, Math.floor(p[1] / 16)));
+  if (!drag) { const h = handleAt(p); cv.style.cursor = h ? CURSOR[h.k] : (hit(p[0], p[1]) >= 0 ? 'move' : 'default'); }
+  if (drag && sel >= 0 && endDrag !== null) {
+    const it = scr().items[sel]; let x = Math.max(0, Math.min(W - 1, p[0])), y = Math.max(0, Math.min(H - 1, p[1]));
+    const k = endDrag;
+    if (k === 'p0' || k === 'p1') {
+      const ox = k === 'p1' ? it.x0 : it.x1, oy = k === 'p1' ? it.y0 : it.y1;
+      if (e.shiftKey) { if (Math.abs(x - ox) >= Math.abs(y - oy)) y = oy; else x = ox; }   /* Shift = 鎖水平或垂直 */
+      if (k === 'p1') { it.x1 = x; it.y1 = y; } else { it.x0 = x; it.y0 = y; }
+    } else if (k === 'tl' || k === 'tr' || k === 'bl' || k === 'br') {
+      let x0 = it.x, y0 = it.y, x1 = it.x + it.w - 1, y1 = it.y + it.h - 1;
+      if (k[1] === 'l') x0 = Math.min(x, x1); else x1 = Math.max(x, x0);
+      if (k[0] === 't') y0 = Math.min(y, y1); else y1 = Math.max(y, y0);
+      if (e.shiftKey) { const s = Math.max(x1 - x0, y1 - y0); if (k[1] === 'l') x0 = x1 - s; else x1 = x0 + s; if (k[0] === 't') y0 = y1 - s; else y1 = y0 + s; }   /* Shift = 正方形 */
+      it.x = x0; it.y = y0; it.w = x1 - x0 + 1; it.h = y1 - y0 + 1;
+    } else if (k === 'r') { it.r = Math.max(1, Math.max(Math.abs(x - it.cx), Math.abs(y - it.cy))); }
+    else if (k === 'size') { it.size = Math.max(3, Math.max(x - it.x + 1, y - it.y + 1)); }
+    else if (k === 'img') { const nw = Math.max(2, Math.min(128, x - it.x + 1)); setImgW(it, nw); }
+    else if (k === 'cell') { it.cw = Math.max(4, Math.round((p[0] - it.x) / it.cols)); it.ch = Math.max(4, Math.round((p[1] - it.y) / it.rows)); if (e.shiftKey) it.ch = it.cw; }
+    render(); showProps(); return;
+  }
+  if (drag && sel >= 0) { const dx = p[0] - drag[0], dy = p[1] - drag[1]; if (dx || dy) { moveBy(scr().items[sel], dx, dy); drag = p; render(); showProps(); } }
+};
+window.onmouseup = () => { drag = null; endDrag = null; const it = scr().items[sel]; if (it) { delete it.acc; delete it.accx; } };
+/* 複製貼上：選物件按 Ctrl+C、Ctrl+V（或按「複製這個物件」），新的會往右下偏 4 px，放在最上層並自動選取 */
+let clip = null;
+function pasteItem(it) {
+  delete it.acc; delete it.accx;
+  if (it.t === 'text' || (it.t === 'id' && !it.free)) { it.line = Math.min(3, (it.line || 0) + 1); } else moveBy(it, 4, 4);
+  scr().items.push(it); sel = scr().items.length - 1; if (clip) clip = JSON.stringify(it); render(); showProps(); save();
+}
+window.onkeydown = e => {
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V') && clip && sel < 0 && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); pasteItem(JSON.parse(clip)); return; }
+  if (sel < 0 || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const st = e.shiftKey ? 8 : 1; const it = scr().items[sel];
+  const k = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+  if (k) { e.preventDefault(); if (it.t === 'text' || (it.t === 'id' && !it.free)) { if (k[1]) it.line = Math.max(0, Math.min(3, it.line + Math.sign(k[1]))); } else moveBy(it, k[0], k[1]); render(); showProps(); }
+  if (e.key === 'Delete') { scr().items.splice(sel, 1); sel = -1; render(); showProps(); }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); clip = JSON.stringify(scr().items[sel]); }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V') && clip) { e.preventDefault(); pasteItem(JSON.parse(clip)); }
+};
+$('up').onclick = () => { const a = scr().items; if (sel >= 0 && sel < a.length - 1) { [a[sel], a[sel + 1]] = [a[sel + 1], a[sel]]; sel++; render(); } };
+$('down').onclick = () => { const a = scr().items; if (sel > 0) { [a[sel], a[sel - 1]] = [a[sel - 1], a[sel]]; sel--; render(); } };
+$('dup').onclick = () => { if (sel < 0) { alert('先點一個物件'); return; } pasteItem(JSON.parse(JSON.stringify(scr().items[sel]))); };
+$('del').onclick = () => { if (sel >= 0) { scr().items.splice(sel, 1); sel = -1; render(); showProps(); } };
+
+/* ---------- 移動幾 px ---------- */
+let mvSnap = null, mvOff = [0, 0];
+function mvInfo() { $('mvInfo').textContent = mvSnap ? ('已移動：往右 ' + mvOff[0] + ' px、往下 ' + mvOff[1] + ' px（負數＝往左／往上）。滿意按「確定」，不要就按「還原」。') : '先點一個物件（或勾「整個畫面一起移」），按箭頭看移動後長怎樣；不滿意按「還原」。'; }
+function mv(dx, dy) {
+  const st = Math.max(1, Math.min(64, parseInt($('mvStep').value, 10) || 1)); dx *= st; dy *= st;
+  const all = $('mvAll').checked; const items = all ? scr().items : (sel >= 0 ? [scr().items[sel]] : []);
+  if (!items.length) { alert('先點一個物件，或勾「整個畫面一起移」'); return; }
+  if (!mvSnap) { mvSnap = JSON.stringify(scr().items); mvOff = [0, 0]; }
+  items.forEach(it => { if (it.t === 'text' || (it.t === 'id' && !it.free)) { if (dy) it.line = Math.max(0, Math.min(3, it.line + Math.sign(dy))); } else moveBy(it, dx, dy); });
+  mvOff[0] += dx; mvOff[1] += dy; mvInfo(); render(); showProps(); save();
+}
+$('mvL').onclick = () => mv(-1, 0); $('mvR').onclick = () => mv(1, 0); $('mvU').onclick = () => mv(0, -1); $('mvD').onclick = () => mv(0, 1);
+$('mvOk').onclick = () => { mvSnap = null; mvOff = [0, 0]; mvInfo(); };
+$('mvUndo').onclick = () => { if (mvSnap) { doc.screens[doc.cur].items = JSON.parse(mvSnap); mvSnap = null; mvOff = [0, 0]; if (sel >= scr().items.length) sel = -1; render(); showProps(); save(); } mvInfo(); };
+
+/* ---------- screens ---------- */
+$('addScr').onclick = () => { const n = prompt('新畫面名稱（例如 遊戲中、結束、暫停）', '畫面' + (doc.screens.length + 1)); if (!n) return; doc.screens.push({ name: n, items: [], dyn: '', segled: '' }); doc.cur = doc.screens.length - 1; sel = -1; syncScreenFields(); render(); showProps(); };
+$('dupScr').onclick = () => { const c = JSON.parse(JSON.stringify(scr())); c.name += '（複製）'; doc.screens.push(c); doc.cur = doc.screens.length - 1; sel = -1; syncScreenFields(); render(); showProps(); };
+$('renScr').onclick = () => { const n = prompt('畫面名稱', scr().name); if (n) { scr().name = n; render(); } };
+$('delScr').onclick = () => { if (doc.screens.length < 2) { alert('至少要留一個畫面'); return; } if (!confirm('刪除畫面「' + scr().name + '」？')) return; doc.screens.splice(doc.cur, 1); doc.cur = 0; sel = -1; syncScreenFields(); render(); showProps(); };
+$('guide').onchange = render;
+
+/* ---------- output ---------- */
+const ALIGN = { left: '靠左', center: '置中', right: '靠右' };
+function fdesc(it) { let s = ''; const f = String(it.font || '16'); if (f === '57') s += '，用 5x7 小字 draw_text5x7（每字寬 6）'; if (f === '35') s += '，用 3x5 極小字 draw_text_small（每字寬 4）'; if (it.vert) s += '，直排：每個字往下排（一個字一個字往下畫，每字往下 ' + FONT[f].h + ' 點）'; return s; }
+function describe(it) {
+  const d = describe0(it);
+  if ((it.t === 'text' || it.t === 'textxy' || it.t === 'id') && it.inv) {
+    const p = textPos(it);
+    d[1] = d[1].replace('（反白：黑底白字）', '').replace('（反白）', '') + '（反白黑底白字：用 draw_text_invert(' + p[0] + ', ' + p[1] + ', 字串)）';
+  }
+  if (it.t === 'grid' && !it.border) {
+    const x1 = it.x + it.cols * it.cw, y1 = it.y + it.rows * it.ch, L = [];
+    for (let c = 1; c < it.cols; c++) L.push('直線 (' + kx(it.x + c * it.cw) + ',' + ky(it.y) + ')→(' + kx(it.x + c * it.cw) + ',' + ky(y1) + ')');
+    for (let r = 1; r < it.rows; r++) L.push('直線 (' + kx(it.x) + ',' + ky(it.y + r * it.ch) + ')→(' + kx(x1) + ',' + ky(it.y + r * it.ch) + ')');
+    d[1] += '（不要用 grid_draw_lines，它會畫外框；格線改畫：' + L.join('；') + '）';
+  }
+  if (it.live) d[1] = '【會變】' + d[1] + ((it.t === 'text' || it.t === 'textxy') ? '（引號裡的數字只是範例，實際顯示遊戲當下的值，用 sprintf 組字串）' : '（這是示意位置，實際位置照「動態」說明在遊戲中改變，用變數存座標）');
+  return d;
+}
+function describe0(it) {
+  switch (it.t) {
+    case 'text': return ['文字', 'Line ' + it.line + ' ' + ALIGN[it.align] + ' "' + it.s + '"' + fdesc(it) + (it.inv ? '（反白：黑底白字）' : '')];
+    case 'id': return ['文字', '學號 MY_ID 在 Line ' + it.line + ' ' + ALIGN[it.align] + fdesc(it) + (it.inv ? '（反白）' : '')];
+    case 'textxy': return ['文字', '"' + it.s + '" 左上角 (' + it.x + ',' + it.y + ')' + fdesc(it) + (it.inv ? '（反白：黑底白字）' : '')];
+    case 'image': {
+      const style = ['透明', '不透明蓋住背景', '反相'][it.mode] + (it.flip ? '，左右翻轉' : '');
+      if (intScale(it)) return ['圖片', it.name + '（原圖 ' + it.w0 + 'x' + it.h0 + '）放大 ' + intScale(it) + ' 倍成 ' + it.w + 'x' + it.h + '，用 draw_bitmap_scale(x, y, &img, ' + intScale(it) + ')，左上角 (' + it.x + ',' + it.y + ')' + (it.mode || it.flip ? '（注意：放大版只能透明、不能翻轉）' : '')];
+      if (imgScaled(it)) return ['圖片', scaledName(it) + '（' + it.w + 'x' + it.h + '，由 ' + it.name + ' 縮放後另存的 BMP）左上角 (' + it.x + ',' + it.y + ')，' + style];
+      return ['圖片', it.name + '（' + it.w + 'x' + it.h + '）左上角 (' + it.x + ',' + it.y + ')，' + style];
+    }
+    case 'name': return ['圖片', '我的名字 img_my_name（48x16）左上角 (' + it.x + ',' + it.y + ')'];
+    case 'line': return ['圖形', '直線 (' + kx(it.x0) + ',' + ky(it.y0) + ')→(' + kx(it.x1) + ',' + ky(it.y1) + ')'];
+    case 'dash': return ['圖形', '虛線 (' + kx(it.x0) + ',' + ky(it.y0) + ')→(' + kx(it.x1) + ',' + ky(it.y1) + ') 實' + it.dash + '點空' + it.gap + '點'];
+    case 'rect': return ['圖形', '方框 左上 (' + it.x + ',' + it.y + ') 寬' + it.w + ' 高' + it.h];
+    case 'frect': return ['圖形', '實心方框 左上 (' + it.x + ',' + it.y + ') 寬' + it.w + ' 高' + it.h];
+    case 'circle': return ['圖形', '圓 圓心 (' + it.cx + ',' + it.cy + ') 半徑' + it.r];
+    case 'fcircle': return ['圖形', '實心圓 圓心 (' + it.cx + ',' + it.cy + ') 半徑' + it.r];
+    case 'grid': return ['圖形', it.cols + 'x' + it.rows + ' 格子（井字）左上 (' + it.x + ',' + it.y + ') 每格 ' + it.cw + 'x' + it.ch + '，' + (it.border ? '有外框' : '沒有外框，只畫中間的格線')];
+    case 'o': return ['圖形', 'O 圓圈 在 左上 (' + it.x + ',' + it.y + ') 大小' + it.size + '（圓心 (' + (it.x + Math.floor(it.size / 2)) + ',' + (it.y + Math.floor(it.size / 2)) + ') 半徑' + Math.max(1, Math.floor(it.size / 2) - 1) + '）'];
+    case 'x': return ['圖形', it.style === 'plus' ? '＋ 十字 左上 (' + it.x + ',' + it.y + ') 大小' + it.size + '（一條直線一條橫線交叉在中間）' : 'X 叉叉 左上 (' + it.x + ',' + it.y + ') 大小' + it.size + '（兩條斜線）'];
+  }
+  return ['圖形', ''];
+}
+function generate() {
+  const out = ['畫面版面如下（座標都是左上角，畫面寬 128 高 64；物件照列出的順序畫，後面的蓋在前面上面；每個【畫面】是一個狀態，只畫自己的東西，換畫面時上一個畫面的東西不能殘留；沒標【會變】的都是固定不動的）：'];
+  doc.screens.forEach(s => {
+    const g = { 文字: [], 圖片: [], 圖形: [] };
+    s.items.forEach(it => { const d = describe(it); g[d[0]].push(d[1]); });
+    out.push('', '【畫面：' + s.name + '】');
+    if ((s.cond || '').trim()) out.push('進入／離開：' + s.cond.trim().replace(/\n+/g, '；'));
+    out.push('文字：' + (g.文字.join('；') || '無'));
+    out.push('畫面圖片：' + (g.圖片.join('；') || '無'));
+    out.push('圖形：' + (g.圖形.join('；') || '無'));
+    out.push('動態：' + ((s.dyn || '').trim().replace(/\n+/g, '；') || '無'));
+    out.push('七段／LED：' + ((s.segled || '').trim().replace(/\n+/g, '；') || '無'));
+    if (s.items.length > 1) out.push('畫的順序（先到後）：' + s.items.map(label).join(' → '));
+  });
+  $('out').value = out.join('\n');
+}
+$('gen').onclick = generate;
+$('copy').onclick = () => { generate(); $('out').select(); try { document.execCommand('copy'); } catch (e) {} };
+$('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(doc)], { type: 'application/json' })); a.download = 'LCD版面.json'; a.click(); };
+$('load').onclick = () => $('loadIn').click();
+$('loadIn').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { doc = JSON.parse(t); sel = -1; syncScreenFields(); render(); showProps(); } catch (er) { alert('讀檔失敗'); } }); e.target.value = ''; };
+
+loadLocal(); syncScreenFields(); render();
+</script></body></html>

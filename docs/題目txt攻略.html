@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>題目.txt 攻略手冊</title>
+<style>
+body{font-family:"Microsoft JhengHei",sans-serif;max-width:900px;margin:20px auto;padding:0 16px;line-height:1.75;color:#222}
+h1{font-size:26px;margin-bottom:4px}h2{font-size:20px;border-left:6px solid #2a6;padding-left:8px;margin-top:30px}
+h3{font-size:17px;margin:14px 0 4px}
+.card{border:1px solid #ccc;border-radius:8px;padding:10px 16px;margin:10px 0;background:#fafafa}
+.warn{background:#fff6e0;border-color:#e0b040}.red{background:#fff0f0;border-color:#d66}
+.bad{color:#a00;font-weight:bold}.good{color:#063;font-weight:bold}
+pre{background:#f0f0f0;padding:10px;border-radius:6px;white-space:pre-wrap;font-size:14.5px}
+code{background:#eee;padding:1px 4px;border-radius:3px}
+ol li,ul li{margin:4px 0}
+.case{border-left:4px solid #8ab;padding:6px 12px;margin:10px 0;background:#f6fafc}
+.case .q{color:#555}.case .a{margin-top:2px}
+.toc a{display:inline-block;margin:2px 10px 2px 0}
+</style></head><body>
+<h1>題目.txt 攻略手冊</h1>
+<p>本地 AI 只看得到 <b>題目.txt 的文字</b>（加上 BMP 轉出的點陣）。它看不到 PDF 的圖、看不到示範影片、也看不到你腦中的理解。<b>題目.txt 寫得好，後面少改好幾輪</b>：模擬時同一題「有版面說明」75～85 分，「只有原文」45 分。</p>
+<p class="toc"><a href="#rule">三大原則</a><a href="#flow">10 分鐘流程</a><a href="#fmt">標準格式</a><a href="#cases">題目這樣寫→你這樣補</a><a href="#dont">不要這樣寫</a><a href="#tool">版面工具速查</a><a href="#check">送出前檢查</a></p>
+
+<h2 id="rule">一、三大原則</h2>
+<div class="card">
+<ol>
+<li><b>原文為主，不改寫。</b>得分項目整段照抄助教原文（數字、字串大小寫、單位一個都不動）。你自己的話只放在「補充：」和版面區塊。</li>
+<li><b>只補「文字沒寫、圖或影片才看得到」的東西。</b>題目文字已經寫清楚的，不要在補充再講一次（講法不同反而變成兩個版本互相打架）。</li>
+<li><b>不要讓 AI 猜。</b>每個符號是哪顆鍵、「碰到」怎麼算、「如圖 2」是哪個畫面、LED 哪邊先熄，都用一句話說死。</li>
+</ol>
+</div>
+
+<h2 id="flow">二、10 分鐘流程</h2>
+<div class="card">
+<ol>
+<li><b>（1 分）轉文字</b>：PPTX 和 PDF 都有 → <b>用 PPTX</b> 拖到 <code>05_題目轉文字.bat</code>。只有 PDF → Edge 開 PDF、Ctrl+A、Ctrl+C、記事本貼上、另存 UTF-8 的 txt、拖到 05。</li>
+<li><b>（30 秒）數項目</b>：黑色視窗說「已轉出 N 個得分項目」，N 要等於題目配分數（A1~A8＋B1~B3 就是 11）。少了就在記事本補一行 <code>* (配分) 編號 原文</code>。</li>
+<li><b>（1 分）按鍵對應</b>：看按鍵圖，左上 1、右上 3、左中 4、正中 5、右中 6、左下 7、右下 9。</li>
+<li><b>（30 秒）品質項目</b>：「顯示合格」「流暢度」兩行前面的 <code>*</code> 刪掉。</li>
+<li><b>（1 分）BMP</b>：助教的 .bmp 放進 <code>題目圖片</code>，圖片那行寫檔名（不加 .bmp），或留空＝全部用。</li>
+<li><b>（4~5 分）版面工具</b>：每個「題目只有圖、文字沒寫位置」的畫面做一頁，按產生說明，貼到補充下面。</li>
+<li><b>（1 分）補充</b>：照下面「三、標準格式」的補充清單逐條想一遍。</li>
+<li><b>（30 秒）送出前檢查</b>（最下面）→ 存檔 → <code>04_AI寫程式.bat</code>。</li>
+</ol>
+<p>示範影片：開考先看兩遍，把「開機長怎樣 → 開始後 → 怎麼動 → 碰到怎樣 → 結束長怎樣」裡文字沒寫的部分，寫進補充。</p>
+</div>
+
+<h2 id="fmt">三、標準格式（照抄這個骨架）</h2>
+<pre>題目名稱
+題目說明（照抄原文那段介紹）
+按鍵對應：S=按鍵5，◀=按鍵4，▶=按鍵6
+補充：（下面的補充清單，一句一件事，用「。」分開）
+圖片: ship, rock
+* (5%) A1 照抄原文……
+* (10%) A2 照抄原文……（PDF 換行斷掉沒關係，會自動接回）
+……
+* (10%) B1 照抄原文……
+(5%) B2 顯示程式合格……      ← 不加 *
+(5%) B3 程式流暢度……        ← 不加 *
+
+畫面版面如下（座標都是左上角……）：   ← 版面工具產生的整段貼這裡
+【畫面：開機】
+……</pre>
+
+<h3>補充清單（有遇到才寫，沒遇到就跳過）</h3>
+<div class="card">
+<ul>
+<li><b>按鍵用途</b>：同一顆鍵在不同畫面做不同事要寫。例：「S 在開機是開始，在結束畫面是重新開始」「5 在待機是開始，在輸入畫面是數字 5」。</li>
+<li><b>圖號對照</b>：題目有「如圖 n」就寫「圖 1＝【畫面：開機】、圖 2＝【畫面：遊戲中】……」（AI 看不到圖）。</li>
+<li><b>「碰到」的定義</b>：例「碰到＝兩張圖的方框重疊」「碰到判定線＝圖片下緣到了線的上下 6 px 內」。</li>
+<li><b>LED 方向</b>：寫成亮暗：「4 顆 LED 由左到右是 1111，扣一次變 1110（右邊先熄）」。</li>
+<li><b>暫停畫面</b>：「暫停時遊戲畫面照畫但停住，只在上面多一個 PAUSE」。</li>
+<li><b>重設範圍</b>：「重新開始時分數、生命、等級回初值，最高紀錄保留」。</li>
+<li><b>影片才看得到的動作</b>：例「角色撞到牆會往回走」「爆炸時圖片閃 3 下」。</li>
+<li><b>題目有兩種解讀</b>：先決定一種寫進來。例「Speed 數字越大跑越快，按 ▶ 加 1 級」。</li>
+</ul>
+</div>
+
+<h2 id="cases">四、題目這樣寫 → 你這樣補</h2>
+
+<h3>畫面與位置</h3>
+<div class="case"><div class="q">題目：「開機畫面如圖 1」（文字沒寫位置）</div><div class="a good">→ 版面工具做【畫面：開機】；補充寫「圖 1＝【畫面：開機】」。</div></div>
+<div class="case"><div class="q">題目：「LCD Line 1 置中顯示 "Game Over"」</div><div class="a good">→ 不用補，已經很清楚。版面工具若有擺它，用「文字（Line）」選 Line 1 置中，<b>不要給座標</b>。</div></div>
+<div class="case"><div class="q">題目：「由 x=0、16、32、48 四條垂直線分隔」</div><div class="a good">→ 照抄。版面工具裡就算畫線，也要擺在 0、16、32、48，<b>不要從示意圖重量</b>。</div></div>
+<div class="case"><div class="q">題目只有圖：三條軌道、角色在右邊</div><div class="a good">→ 版面工具擺出來；量不準的寫關係：「左側三條等寬軌道，每條寬約 16；音符在軌道內水平置中」。</div></div>
+<div class="case"><div class="q">題目：分數、Combo、Lv、時間顯示在畫面上</div><div class="a good">→ 版面工具擺一個範例（例 "Lv1"），<b>勾「★會變」</b>。沒勾 AI 會照抄成固定字。</div></div>
+<div class="case"><div class="q">題目：會掉下來／一次很多個的東西（隕石、音符、子彈）</div><div class="a good">→ <b>不要擺進版面</b>，只在「動態」欄寫「隕石從最上方隨機 x 出現往下掉，碰到地面線消失」。</div></div>
+<div class="case"><div class="q">題目：暫停畫面（圖上只多一個 PAUSE）</div><div class="a good">→ 版面工具【畫面：暫停】的「動態」寫「遊戲畫面照畫但全部停住，只多疊一個 PAUSE」。</div></div>
+<div class="case"><div class="q">題目：「顯示自己的學號／名字」</div><div class="a good">→ 直接寫「學號」「名字」，系統會自動帶入你的學號 D0000000 和名字圖片。版面工具用「學號」「我的名字」按鈕。</div></div>
+
+<h3>按鍵</h3>
+<div class="case"><div class="q">題目按鍵圖用符號：◀ ▶ S + − ＞</div><div class="a good">→ 按鍵對應照符號寫：<code>◀=按鍵4，▶=按鍵6，S=按鍵5，+=按鍵3</code>。打不出符號就用中文：<code>左=按鍵4，右=按鍵6</code>，再在補充寫「題目的 ◀ 是左」。</div></div>
+<div class="case"><div class="q">題目：「1~9 全是數字」又「5 是開始」</div><div class="a good">→ 補充：「待機畫面按 5 是開始，不算第一碼；輸入畫面 1~9 都是數字」。</div></div>
+<div class="case"><div class="q">題目：「按住 ▶ 一直移動」</div><div class="a good">→ 原文有「按住」就照抄（AI 會用長按）。沒寫按住的，預設都是按一下動一次，<b>不要自己加「按住」</b>。</div></div>
+
+<h3>時間、速度、判定</h3>
+<div class="case"><div class="q">題目：「每 50 ms 往下 1 px」（有數字）</div><div class="a good">→ 照抄，不用補。</div></div>
+<div class="case"><div class="q">題目：「隕石往下掉」（沒給速度）</div><div class="a good">→ 不用硬編。看影片估一下就寫「約 2 秒掉到底」；不寫也行，AI 會用預設值，之後說「太快／太慢」即可。</div></div>
+<div class="case"><div class="q">題目：「碰到線時按鍵算命中」（沒給範圍）</div><div class="a good">→ 原文照抄就好，系統有預設判定範圍。想更準：補充寫「圖片下緣在線的上下 6 px 內都算」。</div></div>
+<div class="case"><div class="q">題目：「亮 0.2 秒、暗 0.2 秒閃爍」</div><div class="a good">→ 照抄。若只寫「閃爍」，看影片後補「約亮 0.5 暗 0.5」。</div></div>
+<div class="case"><div class="q">題目：「隨機位置（每次開機需不同）」</div><div class="a good">→ 照抄即可。</div></div>
+
+<h3>七段、LED、RGB 燈、聲音</h3>
+<div class="case"><div class="q">題目：「七段顯示剩餘時間 mm:ss」或「01:00 開始倒數」</div><div class="a good">→ 照抄。跑出來若顯示 60、59，回饋直接寫「請用 seg_pair(剩餘秒數 / 60, 剩餘秒數 % 60)」。</div></div>
+<div class="case"><div class="q">題目：「七段靠右顯示，前方不補 0」</div><div class="a good">→ 照抄。</div></div>
+<div class="case"><div class="q">題目：「4 顆 LED 表示生命，扣命由左邊熄」</div><div class="a good">→ 補充寫亮暗：「由左到右 1111 → 0111 → 0011」。設計書出來時核對 LED 那行是不是一樣。</div></div>
+<div class="case"><div class="q">題目：「紅燈亮／綠燈亮」，而且不是那排 4 顆 LED</div><div class="a good">→ 補充：「題目的紅燈、綠燈是 RGB 燈的紅色、綠色（不是 LED1~4）」。</div></div>
+<div class="case"><div class="q">題目：「播放 Do、Mi、Sol」「低音 La」</div><div class="a good">→ 照抄音名，系統自動標頻率（Do 523、低音 La 440、高音 Do 1046）。要依序就寫「依序各響一下，不能同時」。</div></div>
+
+<h3>流程與狀態</h3>
+<div class="case"><div class="q">題目：「生命歸 0 遊戲結束，按 S 重新開始」</div><div class="a good">→ 補充寫清楚：按 S 是「回開機畫面」還是「直接開始新的一局」；哪些歸零（分數、生命、等級）、哪些保留（最高紀錄）。</div></div>
+<div class="case"><div class="q">題目：「最後 3 秒 LED 閃爍」「剩 1 命時加快」</div><div class="a good">→ 照抄。這不是新畫面，不用在版面工具開新頁。</div></div>
+<div class="case"><div class="q">題目：「X 秒後自動開始」「顯示 Ready 2 秒」</div><div class="a good">→ 照抄；版面工具該畫面的「進入／離開」寫「顯示 2 秒後自動到【遊戲中】」。</div></div>
+
+<h2 id="dont">五、不要這樣寫（會讓模型錯亂）</h2>
+<div class="card red">
+<ul>
+<li class="bad">給跟題目文字矛盾的座標</li>
+<li>昨晚：題目寫 x=0、16、32、48，版面又寫 14、29、44 → 第 3 項來回 7 輪。<b>有字就照字。</b></li>
+<li class="bad">把題目改寫成自己的摘要，取代原文</li>
+<li>20B 模型或你自己濃縮時，很容易把「0.2 秒」「不補 0」漏掉，後面就救不回來。</li>
+<li class="bad">「往右一點點」「怪怪的」「位置跑掉」</li>
+<li>改成數字或關係：「往右 2 px」「不要跟 note 重疊，留 2 px」。1 px＝1 點，一個字寬 8、高 16。</li>
+<li class="bad">補充裡寫跟原文不同的方向或數字</li>
+<li>昨晚回饋寫「由右邊熄」，題目寫「由左邊熄」，把對的改成錯的。<b>寫之前再看一次原文。</b></li>
+<li class="bad">一行塞好幾件不相關的事</li>
+<li>補充用「。」分句，一句一件事。</li>
+<li class="bad">同一件事在兩個地方寫兩種說法</li>
+<li>題目已經寫的，補充不要再換句話說一次。</li>
+<li class="bad">只寫「LED」卻是指 RGB 燈</li>
+<li>那排 4 顆叫「LED」，會變色的那顆叫「RGB 燈」。</li>
+<li class="bad">把移動中的東西畫成固定圖案，或會變的數字沒勾「★會變」</li>
+<li>AI 會照抄成永遠不動的圖或永遠不變的字。</li>
+<li class="bad">「如圖 2」不說是哪個畫面</li>
+<li>AI 看不到圖，一定要在補充寫圖號對照。</li>
+<li class="bad">題目.txt 留著上一題的內容或範本字</li>
+<li>每次都從 05 重新轉；「按鍵對應：請填寫…」那行一定要改掉。</li>
+</ul>
+</div>
+
+<h2 id="tool">六、版面工具速查</h2>
+<div class="card">
+<ul>
+<li>一個畫面一頁（開機、遊戲中、暫停、結束…），最後按一次「產生說明」會全部一起輸出。</li>
+<li>文字：題目寫 Line/置中 → 用「文字（Line）」；只有圖 → 用「文字（自由位置）」拖到圖上的位置。</li>
+<li>會變的數字或會動的角色 → 點它，勾「★會變」。</li>
+<li>每頁填「什麼時候進入、按什麼離開」，以及「動態」「七段／LED」。</li>
+<li>想看「往下 2 px 會怎樣」：點物件 → 「移動幾 px」填 2 → 按箭頭；不滿意按「還原」；勾「整個畫面一起移」可整頁平移。</li>
+<li>BMP 要放在 <code>題目圖片</code>，檔名和版面裡的圖片名一樣。</li>
+</ul>
+</div>
+
+<p><a href="#talk">→ 八、每個部分怎麼稱呼</a>　<a href="#tune">→ 九、微調規則</a>　<a href="#judge">→ 十、碰撞／判定／瞄準</a>　<a href="#flow2">→ 十一、流程／時停／速度</a></p>
+<h2 id="check">七、送出前 30 秒檢查</h2>
+<div class="card warn">
+<ol>
+<li>得分項目數＝題目配分數；品質項目（顯示合格、流暢度）前面沒有 <code>*</code>。</li>
+<li>「按鍵對應」已改成真的按鍵，題目每個按鍵符號都有對應。</li>
+<li>每個「如圖 n」都在補充寫了是哪個畫面。</li>
+<li>補充和版面裡沒有跟原文矛盾的數字、方向、座標。</li>
+<li>會變的東西都勾了「★會變」；掉落物沒有畫成固定圖。</li>
+<li>BMP 在 <code>題目圖片</code>，04 開始時綠字列出的就是這題的圖。</li>
+<li>04 的設計書出來後，核對：LCD 第幾行、LED 1111→？、按鍵 → 都對再按 Enter。</li>
+</ol>
+</div>
+
+<h2 id="talk">八、每個部分怎麼稱呼（題目.txt 和回饋都用這些說法）</h2>
+<div class="card">
+<p><b>七段顯示器</b>（4 位數，由左到右叫「第1位～第4位」）</p>
+<ul>
+<li>「七段顯示 分數，最多 4 位，不足補 0／不補 0」</li>
+<li>「七段左 2 位顯示 關卡、右 2 位顯示 生命」</li>
+<li>「七段顯示 mm:ss 倒數，從 01:30 開始，每秒減 1，到 00:00 停住」→ 回饋可直接說「用 seg_pair(秒/60, 秒%60)」</li>
+<li>「七段第 2 位的小數點亮」＝ 點冒號</li>
+</ul>
+<p><b>LCD（128×64，左上角是 (0,0)，x 往右、y 往下）</b></p>
+<ul>
+<li>位置用 px：「主角在 (8,40)，大小 16×8」；文字用行：「LCD 第 0 行（y=0）顯示 SCORE:12」，一行 16 px 高、一個字 8 px 寬</li>
+<li>移動：「按 2 主角往上 4 px，y 最小 0 停住」「每 50 ms 往右 2 px，碰到 x=112 就從 x=0 重來」</li>
+<li>反白：「第 2 行反白（黑底白字）」</li>
+<li>相對位置：「子彈從主角右邊中間出發」＝ 寫成「子彈起點 (主角x+16, 主角y+3)」</li>
+</ul>
+<p><b>五張圖的走路動畫</b></p>
+<ul>
+<li>「走路動畫用 walk1.bmp～walk5.bmp 依序輪流，每 100 ms 換下一張，第 5 張後回第 1 張」</li>
+<li>「停下時固定顯示 walk1」「往左走時圖要左右翻轉／用 walkL1～walkL5」（照助教給的檔名寫）</li>
+<li>錯了怎麼說：「動畫只在 1、2 張之間跳，要 1→2→3→4→5→1」</li>
+</ul>
+<p><b>按鍵（Keypad 1～9，PB15 是板子旁的按鈕）</b></p>
+<ul>
+<li>每個鍵寫「哪個畫面按它 → 做什麼」：「遊戲中按 4 左移 4 px；暫停中按 4 無效」</li>
+<li>「按住不放要連續移動／只動一次」一定要寫</li>
+<li>「PB15：任何畫面按下都回到開始畫面並重置分數」</li>
+</ul>
+<p><b>LED（4 顆紅燈，由左到右叫 LED1～LED4）與 RGB 燈（1 顆變色）</b></p>
+<ul>
+<li>生命：「生命 4 → 1111，扣 1 條從<b>左邊</b>先熄：0111 → 0011 → 0001 → 0000（1＝亮，左到右）」</li>
+<li>RGB：「撞到時 RGB 燈亮紅 0.3 秒；過關亮綠」（RGB 燈 ≠ LED）</li>
+</ul>
+<p><b>聲音、時間</b></p>
+<ul>
+<li>「蜂鳴器響 Do 0.2 秒」（系統會自動補 Do(523 Hz)）；「低音 La 0.2 秒」也可以</li>
+<li>速度沒給 → 自己訂：「每 100 ms 下降 2 px」，之後再微調</li>
+</ul>
+</div>
+
+<h2 id="tune">九、微調規則（開始跑之後）</h2>
+<div class="card warn">
+<ol>
+<li><b>一次只改一件事。</b>一條回饋只講一個問題；有 3 個問題就分 3 次。</li>
+<li>先說<b>對的</b>，再說<b>錯的</b>：「分數、移動都對了。只有：撞到後生命沒有減」。</li>
+<li>錯的地方要給<b>數字或關係</b>：「主角要往下 2 px」「LED 要 0111 不是 1110」，不要只說「怪怪的」。</li>
+<li>只講<b>這一項</b>的問題；別的項目的問題等到那一項再說。</li>
+<li>同一問題講 2 次還錯 → 打 <code>r</code> 重寫這項；改壞了（原本對的變錯）→ 打 <code>u</code> 回上一版。</li>
+<li>知道該用哪個函式就直接說：「用 seg_pair」「用 draw_text_invert」「用 rgb_led(1,0,0)」。</li>
+<li>一項卡 4 輪 → 停損：大致可以就 Enter（或 <code>ok N</code>）先拿分，往下一項。</li>
+<li>回饋很長 → 打 <code>e</code> 開記事本寫，存檔關掉就送出。</li>
+</ol>
+</div>
+
+<h2 id="judge">十、碰撞／判定／瞄準怎麼寫</h2>
+<div class="card">
+<p><b>萬用公式</b>：誰和誰 ＋ 怎樣才算碰到（從哪裡量到哪裡、幾 px） ＋ 碰到後立刻發生什麼 ＋ 之後怎樣（消失、重生、只算一次）</p>
+<p>圖片位置 (x,y) 是<b>左上角</b>。8×8 準心的正中間＝(x+4, y+4)，寫「準心的正中間」模型會自己算。</p>
+<ul>
+<li>碰撞：「石頭和飛機的 BMP 矩形重疊（至少 1 px）就算撞到。撞到後生命 -1、LED 從左熄一顆，這顆石頭消失並從上方隨機 x 重新掉落。同一顆只扣一次。」</li>
+<li>判定線：「用音符<b>下緣</b>和判定線 y=56 比。差 ≤2 px 按 5＝Perfect，差 3～5 px＝Good，差超過 5 px 按了沒反應。下緣超過 y=61 還沒按＝Miss，音符消失。」</li>
+<li>瞄準：「準心的<b>正中間</b>在敵人 16×16 範圍內時按 5＝打中。敵人消失、加 10 分，1 秒後從左邊重新出現。沒打中沒有懲罰。」三選一寫清楚：正中間／碰到一點就算／整個在裡面。</li>
+<li>區域觸發：「主角左邊 x ≥ 120 時進下一關：關卡 +1，主角回 x=0，分數和生命保留，速度加快。」</li>
+<li>回饋：「其他都對了，只改碰撞：現在還差約 3 px 就算撞到，要改成兩個 BMP 矩形真的重疊（至少 1 px）才算。」<b>不要只寫「嚴謹一點／放寬」。</b></li>
+</ul>
+<p><b>送出前三問</b>：從哪裡量到哪裡？有沒有數字？之後會怎樣？</p>
+</div>
+
+<h2 id="flow2">十一、流程題、時停題、速度（第二次上機考的教訓）</h2>
+<div class="card warn">
+<p><b>1. 有「預告 → 停止 → 攻擊 → 恢復」這種好幾段的，補充一定要寫成時間線</b>，每一步寫「多久」和「接著去哪」，最後一步要回到遊戲中：</p>
+<ol>
+<li>遊戲中：上一次攻擊結束後隨機等 5～7 秒 → 第 2 步</li>
+<li>預告 3 秒：畫攻擊線，玩家照常能動 → 第 3 步</li>
+<li>時停 1.5 秒：game_pause(1)，玩家、子彈、七段停住；<b>時停中的等待用 now_ms，不能用 every／since</b> → 第 4 步</li>
+<li>塗黑＋判定一次 → 塗黑維持 0.5 秒 → 第 5 步</li>
+<li>清除、game_pause(0)，回到第 1 步</li>
+</ol>
+<p>題目沒寫某一步多久（例如塗黑維持多久），<b>自己訂一個數字</b>。沒寫的話模型不知道什麼時候離開，遊戲會卡死。</p>
+<p><b>2. 「進入／離開」不要每個畫面複製同一句</b>，要寫「從哪個畫面、什麼條件、進到哪個畫面」。像預告、時停這種只是畫面多了幾條線的，直接寫進「遊戲中」同一個畫面，不要拆成新畫面。</p>
+<p><b>3. 速度要換算</b>：「每秒 20 格」＝每 50 ms 移 1 px（系統現在會自動標，但自己補一句最保險）。「速度是玩家 2 倍」＝每 25 ms 移 1 px。</p>
+<p><b>4. 每個得分項目前面都要有 <code>*</code></b>（包括 EX 加分項）。<code>*</code> 那行下面緊接的說明會自動算進同一項，中間不要空行。</p>
+<p><b>5. 勝負條件要寫</b>：「魔王血量 ≤ 0 → 勝利畫面；玩家命 = 0 → 失敗畫面」。題目只畫結算畫面、沒寫什麼時候進去時，自己補。</p>
+</div>
+
+<p style="color:#666;font-size:14px">開始跑之後怎麼回饋，看 <a href="SOP_考場操作手冊.html">SOP 第 6 步</a> 與開頭的「考前 3 分鐘重點卡」。範例：<code>模擬考_1113\模擬二\題目_參考答案.txt</code>。</p>
+</body></html>

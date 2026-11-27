@@ -1,4 +1,4 @@
-# NUC140 離線 AI 上機考工具
+﻿# NUC140 離線 AI 上機考工具
 
 考場斷網、只能帶一支 32 GB USB。我用本地大型語言模型，在 i7-14700、32 GB RAM、沒有獨顯的電腦上，把助教題目逐階段轉成能用 Keil 編譯並可上板驗收的 Nu-LB-NUC140 C 程式。
 
@@ -136,4 +136,4 @@ $env:Path = 'C:\msys64\ucrt64\bin;' + $env:Path
 & 'C:\msys64\ucrt64\bin\python.exe' sim/exam3k_check.py eval/exam3/ref/exam3k_relay_ref.c
 ~~~
 
-匯出目錄試跑未通過。原驗收腳本依賴原始 Keil 目錄版型及工具設定，匯出保留原腳本，請使用仍有原目錄版型的完整 NUC140_Offline_AI 工程重跑。
+`sim/simlib3.py` 會自動辨認這個 repo 的資料夾配置（`library/`、`eval/exam3/`），上面的指令在匯出版可以直接跑，參考解應得 100/100（Linux 只要 `python3` 和 `gcc`）。

@@ -9,6 +9,9 @@ import os, re, subprocess, shutil, hashlib
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
 V = os.path.join(ROOT, 'Keil/v2/next')
 EXAM3 = os.path.join(ROOT, 'eval/exam3')
+_REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+if os.path.isfile(os.path.join(_REPO, 'library', 'exam.h')):   # GitHub 匯出版的資料夾配置：sim/ 和 library/ 在 repo 根目錄
+    ROOT = _REPO; V = os.path.join(ROOT, 'library'); EXAM3 = os.path.join(ROOT, 'eval/exam3')
 TMP = os.environ.get('ALEX_TMP', '/tmp')
 
 HDR = re.compile(r'=== DUMP (\S+) t=(\d+) game=(\d+) paused=(\d+) SEG\[(.{4})\] LED\[(\d{4})\] RGB\[(\d)(\d)(\d)\] tone=(\d+) DP\[(\d)(\d)(\d)(\d)\](?: PWM=(\d+) VR=(\d+))?')
