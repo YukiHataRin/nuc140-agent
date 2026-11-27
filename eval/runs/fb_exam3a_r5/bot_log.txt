@@ -1,0 +1,14 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "00:12:47"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": true, "msg": "", "min": 11.5}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": true, "msg": "", "min": 24.9}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": true, "msg": "", "min": 33.6}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": true, "msg": "", "min": 44.2}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": false, "msg": "暫停時球、擋板（不跟 VR1）、PWM 聲音都要停住；再按一次 PB15 要繼續遊戲，\"PAUSE\" 消失", "min": 57.5}
+{"event": "feedback", "item": 5, "round": 1, "stage": "P5", "pass": false, "msg": "再按一次 PB15 要繼續遊戲，\"PAUSE\" 消失", "min": 71.4}
+{"event": "rollback", "item": 5, "round": 2, "stage": "P5", "pass": false, "msg": "b", "min": 82.9}
+{"event": "feedback", "item": 4, "round": 1, "stage": "P4", "pass": true, "msg": "", "min": 83.3}
+{"event": "feedback", "item": 5, "round": 3, "stage": "P5", "pass": false, "msg": "暫停時球、擋板（不跟 VR1）、PWM 聲音都要停住；再按一次 PB15 要繼續遊戲，\"PAUSE\" 消失", "min": 96.5}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": false, "msg": "生命歸 0 要清空畫面，第 1 行大字 \"Game Over\"，(0,48) 用 5×7 小字 \"Score:分數\"，LED 0000（183/64 點）；一直接球打了很久都沒有出現勝利畫面（24 塊磚全打掉要進勝利畫面）；另外前面已經做好的功能壞了：開機後按任意鍵沒有進入遊戲（看不到磚塊）、磚塊位置不對：3 排各 8 塊，每塊 14×4 實心，左上角 (1+16c, 2+6r)（找到 21 塊）、擋板沒有跟著 VR1：擋板 16×2 在 y=60，x = vr_map(0,112)，VR1 最左 x=0、最右 x=112（VR=0→x None、2048→x None、4095→x None）、球等待發射時要在 (擋板x+7, 58)，跟著擋板動（(17, 36)）、按 5 發射後球要往右上 45 度、每 25 ms 走 1 格（x+1、y-1）（0.25 秒後在 (17, 36)）、球打到磚塊時那塊磚要消失、球反彈、最下排 +10 分（剩 21 塊、七段 ___0）、打掉最下排磚時要用 PWM 發出 659 Hz（pwm_tone(659)，80 ms 後 pwm_off）、球碰到擋板時要用 PWM 發出 523 Hz（80 ms）、球碰到右牆（x 超過 126）要反彈往左（0.5 秒後在 (17, 36)）、漏接時要用 PWM 發出 262 Hz（300 ms）", "min": 121.0}
+{"event": "rollback", "item": 6, "round": 1, "stage": "P6", "pass": false, "msg": "b", "min": 145.7}
+{"event": "feedback", "item": 4, "round": 2, "stage": "P4", "pass": true, "msg": "", "min": 146.1}
+{"event": "end", "min": 150.1}

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>考場 SOP（本地 AI 版）</title>
+<style>
+body{font-family:"Microsoft JhengHei",sans-serif;max-width:880px;margin:20px auto;padding:0 16px;line-height:1.75;color:#222}
+h1{font-size:26px}h2{font-size:20px;border-left:6px solid #2a6;padding-left:8px;margin-top:30px}
+.card{border:1px solid #ccc;border-radius:8px;padding:10px 16px;margin:10px 0;background:#fafafa}
+.warn{background:#fff6e0;border-color:#e0b040}.bad{color:#a00;font-weight:bold}.good{color:#063;font-weight:bold}
+pre{background:#f0f0f0;padding:10px;border-radius:6px;white-space:pre-wrap}
+code{background:#eee;padding:1px 4px;border-radius:3px}
+ol li,ul li{margin:4px 0}
+</style></head><body>
+<h1>考場 SOP（本地 AI 版）</h1>
+<p>照順序做。<b>學校電腦有還原卡，每次重開機桌面上的東西都會不見</b>，所以今天測試、明天考試，都要從第 1 步重新做一次。</p>
+
+<h2>第 0 步：出門前（在家）</h2>
+<div class="card">
+<ul>
+<li>USB 必須是 <b>exFAT</b> 格式。模型檔有 11 GB，FAT32 放不下。</li>
+<li>USB 根目錄放 <code>NUC140_Offline_AI</code> 整個資料夾（從桌面的 <code>USB_考場包</code> 複製過去）。</li>
+<li>帶板子、USB 線、手機（拍照記錄問題用；考試時依規定收起來）。</li>
+</ul>
+</div>
+
+<h2>第 1 步：複製到桌面（約 3~6 分鐘）</h2>
+<div class="card">
+<ol>
+<li>插 USB，打開 <code>USB:\NUC140_Offline_AI</code>。</li>
+<li>雙擊 <code>00_複製到桌面.bat</code>。它會把整個資料夾複製到「桌面\NUC140_Offline_AI」，完成後自動打開桌面那份。</li>
+<li><b>之後都用桌面那份</b>，比直接從 USB 跑快很多。</li>
+<li>複製失敗（例如桌面不能寫）：直接在 USB 上執行後面的步驟，只是比較慢。</li>
+</ol>
+<p>等待的時間先讀題目、轉 BMP（第 3 步）。</p>
+</div>
+
+<h2>第 2 步：環境檢查＋載入模型（約 2~4 分鐘）</h2>
+<div class="card">
+<ol>
+<li>在桌面那份雙擊 <code>環境檢查.bat</code>。</li>
+<li>畫面會一行一行顯示「通過／警告／失敗」，同時把本地 AI 模型載入記憶體。<b>這個視窗不要關。</b></li>
+<li>全部通過或只有警告 → 往下做。</li>
+<li>有「失敗」→ 看那一行的提示。常見情況看下面的「出問題時」。</li>
+<li>結果存在 <code>環境檢查結果.txt</code>。<b>今天測試時請把這個檔案或畫面拍照傳給我。</b></li>
+</ol>
+</div>
+
+<h2>第 3 步：準備題目</h2>
+<div class="card">
+<p><b>助教給 PPT：</b>把 PPTX 檔拖到 <code>05_題目轉文字.bat</code> 上放開。它會產生 <code>題目.txt</code>，並用記事本打開。題目圖片會存到 <code>題目圖片</code> 資料夾。</p>
+<p><b>助教給 PDF：</b>用 Edge 打開 → Ctrl+A → Ctrl+C → 貼到記事本，存成 txt（編碼選 UTF-8）→ 拖到 <code>05_題目轉文字.bat</code>。</p>
+<p><b>都沒有：</b>自己打 <code>題目.txt</code>，格式如下：</p>
+<pre>題目名稱
+題目說明（照抄助教的文字）
+按鍵對應：S=按鍵5，左=按鍵4，右=按鍵6
+圖片: charmander, ball
+* (10%) A1 第一個得分項目，數字一個都不要漏
+* (20%) A2 第二個得分項目
+...</pre>
+<p>記事本裡一定要確認：</p>
+<ol>
+<li><b>按鍵對應</b>：看題目圖片，寫清楚 S、+、-、&gt; 是板子上的哪個數字鍵。</li>
+<li><b>每一個得分項目一行，前面加 *</b>。「顯示合格」「流暢度」這類品質項目，把 * 刪掉。</li>
+<li>只有圖片或影片才看得到的規則，用白話補一行在說明裡。</li>
+</ol>
+<p><b>BMP 圖片：</b>打開 <code>Bitmap工具.html</code>（用瀏覽器開），載入 BMP，選 ExBitmap 格式，匯出 .h 存到 <code>Keil\assets\</code>，再把檔名寫在「圖片:」那一行，不用寫 .h。</p>
+</div>
+
+<h2>第 4 步：開 Keil</h2>
+<div class="card">
+<ol>
+<li>雙擊 <code>開啟Keil專案.bat</code>，上方 target 確認是 <b>Answer</b>。</li>
+<li>板子接上 USB。</li>
+<li>AI 每完成一項都會寫進 <code>Keil\answer.c</code>，你只要按 <b>F7（編譯）→ F8（燒錄）</b>，然後按板子的 RESET。不用自己打開任何 .c 檔。</li>
+</ol>
+</div>
+
+<h2>第 5 步：開始讓 AI 寫</h2>
+<div class="card">
+<ol>
+<li>雙擊 <code>04_AI寫程式.bat</code>。它會讀 <code>題目.txt</code>，先寫設計書，然後一項一項寫。</li>
+<li>每項寫完（大約 2~6 分鐘），畫面顯示「第 k 項完成，已寫入 Keil\answer.c」和一行青色的「驗收」。</li>
+<li>去 Keil 按 F7、F8，<b>照青色那行實際在板子上測</b>。</li>
+<li>回到黑色視窗，依結果輸入：</li>
+</ol>
+<pre>  直接按 Enter = 這一項我測過了，是對的，做下一項（會存成已驗收版本）
+  輸入一句白話 = 讓 AI 修正這一項
+  1~9 = 常見問題快捷（會再問你補充說明）
+  r = 這一項整個重做（會換一種寫法）
+  u = 回到上一版    b = 回到最後驗收通過的版本    b 3 = 回到第 3 項驗收版本
+  a = 剩下的自動做完    q = 結束</pre>
+<p class="good">重點：前面的項目是後面的地基。這一項沒測對，就不要按 Enter。</p>
+</div>
+
+<h2>第 6 步：看到錯誤時怎麼講</h2>
+<div class="card">
+<p><b>句型：我做了什麼 → 看到什麼 → 應該怎樣。一次只講一個問題。</b></p>
+<p class="good">好例子：</p>
+<ul>
+<li>按 S 之後畫面上的標題還在，沒有清掉，應該清掉標題開始遊戲。</li>
+<li>每個數字只亮一下下（大約 0.2 秒），暗比較久（大約 0.6 秒），題目要亮 0.6 秒、暗 0.2 秒。</li>
+<li>方塊走到右邊有一半跑出畫面，應該碰到邊就往回走。</li>
+<li>我按鍵盤的 5 沒反應，按 PB15 才會開始，題目說 S 是按鍵 5。</li>
+<li>扣血後 LED 是從右邊開始暗，題目要從左邊開始。</li>
+</ul>
+<p class="bad">不好的例子：「怪怪的」、「全部重寫」、一次講五個問題。</p>
+<p>速度用手機碼表量；位置用「左上角、正中間、右邊四分之一、往下一行字」這種講法就可以。</p>
+</div>
+
+<h2>第 7 步：卡住時（停損規則）</h2>
+<div class="card">
+<ol>
+<li>同一個問題講 2 次沒好 → 換一種說法，講得更具體（加上「什麼時候發生」）。</li>
+<li>講 3 次沒好 → 打 <code>r</code>，這一項整個重做（會換寫法，也會參考你剛剛講過的問題）。</li>
+<li>修完發現<b>前面的項目壞了</b> → 打 <code>b</code> 回到驗收版本，再描述一次，並加一句「前面的項目都是對的，不要動」。</li>
+<li>同一項超過 20 分鐘 → 先舉手 Demo 已經做好的項目拿分。真的修不好，就請 AI「先做最簡單能動的版本」，讓後面的項目有東西可以接。</li>
+<li>Keil 編譯錯誤 AI 修不好 → 把 Keil 下面紅字的第一行整行複製，貼給 AI。</li>
+<li>黑色視窗當掉或不小心關掉 → 重新雙擊 <code>04_AI寫程式.bat</code>。<code>Keil\answer.c</code> 一定是最後一版能編譯的程式；<code>answers\</code> 資料夾裡也有每一項的 <code>verified_項次.c</code>。</li>
+</ol>
+</div>
+
+<h2>第 8 步：時間策略</h2>
+<div class="card">
+<ul>
+<li>每完成一項就舉手 Demo，先把分數拿到手。</li>
+<li>18:00 前全分，18:00~20:00 打 8 折，所以 18:00 後還是要繼續補。</li>
+<li>例：18:00 前拿 60 分，剩下 40 分在 20:00 前做完 → 60 + 32 = 92 分。</li>
+</ul>
+</div>
+
+<h2>出問題時</h2>
+<div class="card warn">
+<ul>
+<li><b>Windows 已保護您的電腦（SmartScreen）</b>：按「其他資訊」→「仍要執行」。</li>
+<li><b>防火牆問 llama-server 要不要允許</b>：按取消也沒關係，只用本機 127.0.0.1。</li>
+<li><b>防毒把 llama-server.exe 刪掉，或 PowerShell 完全不能跑</b>：改用 <code>備用_網頁對話.html</code>（網頁版對話，一樣是本地 AI）或《考場手冊》的「沒有 AI 時的作答流程」，並舉手問助教。</li>
+<li><b>環境檢查說找不到 Keil</b>：手動用 Keil 開 <code>Keil\KEIL\OfflineExam.uvproj</code>，把環境檢查畫面拍照給我（今天測試時）。</li>
+<li><b>AI 很慢</b>：正常一項 2~6 分鐘。超過 10 分鐘沒動靜，看黑色視窗最後一行，拍照。</li>
+<li><b>助教問「中斷在哪裡」</b>：看《考場手冊》的中斷卡。簡答：Timer0 每 1 ms 中斷（Common\lab_support.c 的 TMR0_IRQHandler），中斷裡只更新計數和掃描七段；主迴圈讀時間後才更新遊戲和 LCD；PB15 用外部中斷 EINT1。</li>
+</ul>
+</div>
+
+<h2>今天在電腦教室要測、要回報的事</h2>
+<div class="card">
+<ol>
+<li>第 1 步複製花了幾分鐘？</li>
+<li>環境檢查的結果：拍照或傳 <code>環境檢查結果.txt</code>。</li>
+<li>用 <code>測試題_小方塊計時.txt</code>（已經放成 <code>題目.txt</code>）跑 <code>04_AI寫程式.bat</code>：
+<ul><li>每一項大約幾分鐘？</li><li>每一項在板子上對不對？你講了什麼、AI 改了之後有沒有好？</li></ul></li>
+<li>Keil 版本：Keil 選單 Help → About uVision，拍照。</li>
+<li>有沒有跳出任何警告視窗，拍照。</li>
+</ol>
+<p>今天只是測試，不用全部做完，做 2~3 項看得出跑不跑得動就可以。<b>測完不用刪檔，還原卡會自動清掉。</b></p>
+</div>
+</body></html>

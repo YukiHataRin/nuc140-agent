@@ -1,0 +1,28 @@
+#ifndef LAB8_MCU_INIT_H
+#define LAB8_MCU_INIT_H
+
+#define MCU_CLOCK_SOURCE
+#define MCU_CLOCK_SOURCE_HXT
+#define MCU_CLOCK_FREQUENCY 50000000
+
+#define MCU_INTERFACE_PWM1
+#define PWM1_CH01_CLOCK_SOURCE_HXT
+/* lab8_board.c chooses the PB11 pin mode when sound starts or stops. */
+
+#if defined(LAB8_USE_ADC)
+#define MCU_INTERFACE_ADC
+#define ADC_CLOCK_SOURCE_HXT
+#define ADC_CLOCK_DIVIDER 1
+#define PIN_ADC7_PA7
+#define ADC_CHANNEL_MASK BIT7
+#define ADC_INPUT_MODE ADC_ADCR_DIFFEN_SINGLE_END
+#define ADC_OPERATION_MODE ADC_ADCR_ADMD_CONTINUOUS
+#endif
+
+#define MCU_INTERFACE_SPI3
+#define SPI3_CLOCK_SOURCE_HCLK
+#define PIN_SPI3_SS0_PD8
+#define PIN_SPI3_SCLK_PD9
+#define PIN_SPI3_MOSI0_PD11
+
+#endif

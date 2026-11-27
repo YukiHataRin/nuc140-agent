@@ -1,0 +1,16 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "03:21:03"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": false, "msg": "開機後按任意鍵沒有進入遊戲（看不到磚塊）", "min": 7.6}
+{"event": "feedback", "item": 1, "round": 1, "stage": "P1", "pass": false, "msg": "開機後按任意鍵沒有進入遊戲（看不到磚塊）", "min": 10.8}
+{"event": "feedback", "item": 1, "round": 2, "stage": "P1", "pass": false, "msg": "開機後按任意鍵沒有進入遊戲（看不到磚塊）", "min": 13.9}
+{"event": "feedback", "item": 1, "round": 3, "stage": "P1", "pass": true, "msg": "", "min": 17.2}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": true, "msg": "", "min": 21.7}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": true, "msg": "", "min": 25.6}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": true, "msg": "", "min": 30.6}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": true, "msg": "", "min": 34.8}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": false, "msg": "勝利時要用 melody_play 播給愛麗絲前 9 個音（1319、1245、…、880 Hz）（5 個音）", "min": 45.1}
+{"event": "feedback", "item": 6, "round": 1, "stage": "P6", "pass": false, "msg": "勝利時要用 melody_play 播給愛麗絲前 9 個音（1319、1245、…、880 Hz）（5 個音）", "min": 49.7}
+{"event": "feedback", "item": 6, "round": 2, "stage": "P6", "pass": true, "msg": "", "min": 54.1}
+{"event": "feedback", "item": 7, "round": 0, "stage": "EX", "pass": true, "msg": "", "min": 64.4}
+{"event": "end", "min": 64.5}
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "04:25:34"}
+{"event": "end", "min": 0.1}

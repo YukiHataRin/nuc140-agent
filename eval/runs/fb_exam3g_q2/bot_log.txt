@@ -1,0 +1,12 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "02:27:50"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": true, "msg": "", "min": 5.7}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": true, "msg": "", "min": 7.8}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": true, "msg": "", "min": 10.6}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": true, "msg": "", "min": 12.9}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": false, "msg": "門檻 eeprom_write_int(0, 門檻)、警報次數 eeprom_write_int(4, 次數)，改變時才寫；app_init 用 eeprom_read_int(0, 80)、eeprom_read_int(4, 0) 讀回（畫面相同 True；78/77 警報 False）", "min": 15.6}
+{"event": "feedback", "item": 5, "round": 1, "stage": "P5", "pass": false, "msg": "門檻 eeprom_write_int(0, 門檻)、警報次數 eeprom_write_int(4, 次數)，改變時才寫；app_init 用 eeprom_read_int(0, 80)、eeprom_read_int(4, 0) 讀回（畫面相同 True；78/77 警報 False）", "min": 18.3}
+{"event": "feedback", "item": 5, "round": 2, "stage": "P5", "pass": false, "msg": "門檻 eeprom_write_int(0, 門檻)、警報次數 eeprom_write_int(4, 次數)，改變時才寫；app_init 用 eeprom_read_int(0, 80)、eeprom_read_int(4, 0) 讀回（畫面相同 False；78/77 警報 False）", "min": 20.6}
+{"event": "feedback", "item": 5, "round": 3, "stage": "P5", "pass": false, "msg": "門檻 eeprom_write_int(0, 門檻)、警報次數 eeprom_write_int(4, 次數)，改變時才寫；app_init 用 eeprom_read_int(0, 80)、eeprom_read_int(4, 0) 讀回（畫面相同 True；78/77 警報 False）", "min": 22.9}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": true, "msg": "", "min": 25.2}
+{"event": "feedback", "item": 7, "round": 0, "stage": "EX", "pass": true, "msg": "", "min": 27.7}
+{"event": "end", "min": 27.8}

@@ -1,0 +1,16 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "08:07:21"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": true, "msg": "", "min": 17.0}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": false, "msg": "前面已經做好的功能壞了：開機畫面七段要全暗、LED 全暗", "min": 22.7}
+{"event": "rollback", "item": 2, "round": 1, "stage": "P2", "pass": false, "msg": "b", "min": 28.4}
+{"event": "rollback", "item": 1, "round": 1, "stage": "P1", "pass": false, "msg": "b", "min": 28.7}
+{"event": "feedback", "item": 1, "round": 2, "stage": "P1", "pass": false, "msg": "前面已經做好的功能壞了：磚塊位置不對：3 排各 8 塊，每塊 14×4 實心，左上角 (1+16c, 2+6r)（找到 0 塊）、擋板沒有跟著 VR1：擋板 16×2 在 y=60，x = vr_map(0,112)，VR1 最左 x=0、最右 x=112（VR=0→x None、2048→x None、4095→x None）、進入遊戲時七段要顯示分數 0（靠右）、LED 1110（七段 ____ LED 0000）", "min": 29.7}
+{"event": "feedback", "item": 1, "round": 3, "stage": "P1", "pass": false, "msg": "前面已經做好的功能壞了：磚塊位置不對：3 排各 8 塊，每塊 14×4 實心，左上角 (1+16c, 2+6r)（找到 0 塊）、擋板沒有跟著 VR1：擋板 16×2 在 y=60，x = vr_map(0,112)，VR1 最左 x=0、最右 x=112（VR=0→x None、2048→x None、4095→x None）", "min": 34.6}
+{"event": "feedback", "item": 2, "round": 2, "stage": "P2", "pass": true, "msg": "", "min": 43.5}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": true, "msg": "", "min": 58.9}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": true, "msg": "", "min": 65.3}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": true, "msg": "", "min": 74.2}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": true, "msg": "", "min": 93.1}
+{"event": "feedback", "item": 7, "round": 0, "stage": "EX", "pass": true, "msg": "", "min": 103.8}
+{"event": "end", "min": 103.8}
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "09:51:11"}
+{"event": "end", "min": 0.1}

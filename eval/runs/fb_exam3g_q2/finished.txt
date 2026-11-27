@@ -1,0 +1,1 @@
+﻿exit= minutes=27.9

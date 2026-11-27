@@ -1,0 +1,17 @@
+#ifndef ASSET_IMG_TARGET_H
+#define ASSET_IMG_TARGET_H
+#include "core/exam_gfx.h"
+
+static const uint8_t img_target_bits[] = {
+    0xe0, 0x18, 0x04, 0xe2, 0x12, 0x09, 0x89, 0xc9, 0xc9, 0x89, 0x09, 0x12,
+    0xe2, 0x04, 0x18, 0xe0, 0x07, 0x18, 0x20, 0x47, 0x48, 0x90, 0x91, 0x93,
+    0x93, 0x91, 0x90, 0x48, 0x47, 0x20, 0x18, 0x07,
+};
+typedef char img_target_size_check[(sizeof(img_target_bits) == EX_BITMAP_BYTES(16u, 16u)) ? 1 : -1];
+static const ExBitmap img_target = {16u, 16u, img_target_bits};
+#define ASSET_IMG_TARGET_X (0)
+#define ASSET_IMG_TARGET_Y (0)
+#define ASSET_IMG_TARGET_TIP_X (0)
+#define ASSET_IMG_TARGET_TIP_Y (0)
+
+#endif

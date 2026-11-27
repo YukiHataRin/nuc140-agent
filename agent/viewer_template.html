@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>題目檢視（離線）</title>
+<style>
+  :root { --bg:#f6f6f3; --card:#fff; --ink:#1d1d1b; --mut:#6b6b66; --acc:#1f6feb; --warn:#b54708; --line:#ddd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); padding:10px 24px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  header .src { color:var(--mut); font-size:13px; }
+  header nav a { margin-right:8px; font-size:13px; color:var(--acc); text-decoration:none; }
+  main { max-width:1400px; margin:0 auto; padding:16px 24px 80px; }
+  .slide { background:var(--card); border:1px solid var(--line); border-radius:10px; margin:18px 0; display:grid; grid-template-columns: minmax(320px, 1fr) minmax(420px, 1.3fr); gap:0; overflow:hidden; }
+  .slide .txt { padding:16px 18px; border-right:1px solid var(--line); }
+  .slide .txt h2 { margin:0 0 8px; font-size:16px; color:var(--mut); }
+  .slide .txt p { margin:6px 0; line-height:1.6; font-size:15px; }
+  .slide .txt p.item { background:#eef5ff; border-left:3px solid var(--acc); padding:4px 8px; }
+  .slide .txt textarea { width:100%; min-height:70px; margin-top:10px; font:inherit; font-size:14px; padding:8px; border:1px solid var(--line); border-radius:6px; }
+  .slide .med { padding:12px; display:flex; flex-direction:column; gap:14px; }
+  .mbox { border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .mbox .cap { font-size:12px; color:var(--mut); margin-bottom:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .mbox img, .mbox video { max-width:100%; max-height:520px; display:block; margin:0 auto; background:#000; }
+  button { font:inherit; font-size:13px; padding:4px 10px; border:1px solid #bbb; background:#fafafa; border-radius:6px; cursor:pointer; }
+  button:hover { background:#eee; }
+  button.pri { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .vctl { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px; font-size:13px; }
+  .vctl .t { font-family:Consolas,monospace; min-width:90px; }
+  /* 量座標視窗 */
+  #mz { position:fixed; inset:0; background:#111; z-index:20; display:none; color:#eee; }
+  #mz .bar { position:absolute; left:0; right:0; top:0; padding:8px 14px; background:#222; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:14px; }
+  #mz .bar button { background:#333; color:#eee; border-color:#555; }
+  #mz .bar button.pri { background:var(--acc); border-color:var(--acc); }
+  #mz .stage { position:absolute; top:52px; bottom:0; left:0; right:360px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  #mz .wrap { position:relative; }
+  #mz .wrap img, #mz .wrap video { display:block; }
+  #mz canvas { position:absolute; left:0; top:0; cursor:crosshair; }
+  #mz .side { position:absolute; top:52px; right:0; bottom:0; width:360px; background:#1a1a1a; padding:12px; overflow:auto; font-size:14px; line-height:1.6; }
+  #mz .side .tip { color:#ffd27a; }
+  #mz .side ol { padding-left:20px; margin:6px 0; font-family:Consolas,monospace; font-size:13px; }
+  #mz .side textarea { width:100%; height:160px; background:#111; color:#eee; border:1px solid #444; font-family:Consolas,monospace; font-size:13px; }
+  #mz .hv { font-family:Consolas,monospace; color:#7fe3ff; font-size:16px; }
+  .note { color:var(--warn); font-size:13px; }
+  .gaps { background:#fff7e0; border:1px solid #f0c36d; border-radius:6px; padding:6px 10px; margin:6px 0 10px; font-size:14px; }
+  .gaps b { color:var(--warn); }
+  .gaps li { margin:3px 0; }
+  #gall { max-width:1400px; margin:12px auto 0; padding:0 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>題目檢視</h1><span class="src" id="src"></span>
+  <nav id="nav"></nav>
+  <button onclick="copyNotes()">複製全部筆記</button>
+</header>
+<div id="gall"></div>
+<main id="main"></main>
+
+<div id="mz">
+  <div class="bar">
+    <b id="mzTitle">量座標</b>
+    <button onclick="mzCalib()">重新校正（點 LCD 四個角）</button>
+    <button id="gridBtn" onclick="mzGrid()">顯示 128×64 格線</button>
+    <span id="mzV" style="display:none">
+      <button onclick="mzStep(-1)">◀ 1 格</button><button onclick="mzPlay()">播放／暫停</button><button onclick="mzStep(1)">1 格 ▶</button>
+      <select id="mzFps"><option value="30">每格 1/30 秒</option><option value="60">1/60 秒</option><option value="120">1/120 秒</option><option value="10">0.1 秒</option></select>
+      <span class="hv" id="mzT">0.000 s</span>
+    </span>
+    <button onclick="mzUndo()">刪最後一點</button>
+    <button onclick="mzClear()">清除量測點</button>
+    <button class="pri" onclick="mzClose()">關閉</button>
+  </div>
+  <div class="stage"><div class="wrap" id="mzWrap"></div></div>
+  <div class="side">
+    <div class="tip" id="mzTip"></div>
+    <div>滑鼠所在位置：<span class="hv" id="mzHover">—</span></div>
+    <div style="margin-top:8px">量測點（點一下就記錄；影片會一起記時間）：</div>
+    <ol id="mzList"></ol>
+    <div id="mzCalc"></div>
+    <div style="margin-top:8px">可以貼到題目.txt 的文字：</div>
+    <textarea id="mzOut"></textarea>
+    <button onclick="copyText(document.getElementById('mzOut').value)">複製</button>
+    <p class="note">座標規則：LCD 左上角像素是 (0,0)，右下角是 (127,63)。<br>校正時點「整塊 LCD 點陣區」的外緣四個角，順序：左上 → 右上 → 右下 → 左下。<br>照片有斜角也沒關係，四點校正會自動拉正。</p>
+  </div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/{"source":"範例","slides":[]}/*__END__*/;
+const NOTE_KEY = 'nuc140_viewer_notes:' + DATA.source;
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function mediaUrl(n) { return '題目圖片/' + encodeURIComponent(n); }
+let notes = {};
+try { notes = JSON.parse(localStorage.getItem(NOTE_KEY) || '{}'); } catch (e) { notes = {}; }
+function saveNotes() { try { localStorage.setItem(NOTE_KEY, JSON.stringify(notes)); } catch (e) {} }
+
+function render() {
+  document.getElementById('src').textContent = DATA.source;
+  if ((DATA.gaps || []).length) document.getElementById('gall').innerHTML = `<div class="gaps"><b>整題要補：</b><ul>${DATA.gaps.map(x => '<li>' + esc(x) + '</li>').join('')}</ul></div>`;
+  const main = document.getElementById('main'), nav = document.getElementById('nav');
+  DATA.slides.forEach((s, i) => {
+    const id = 's' + s.n;
+    nav.insertAdjacentHTML('beforeend', `<a href="#${id}">${s.n}</a>`);
+    const paras = s.text.map(t => `<p class="${/^\s*[★☆]?\s*(?:[\(（]\s*\d+\s*%|[A-Z]\d+\s)/.test(t) ? 'item' : ''}">${esc(t)}</p>`).join('') || '<p style="color:#999">（這頁沒有文字）</p>';
+    const meds = s.media.map((m, j) => {
+      const mid = `m${s.n}_${j}`;
+      if (m.kind === 'video') return `<div class="mbox"><div class="cap">影片 ${esc(m.name)} <button onclick="openMz('${mid}')">量座標／算速度</button></div>
+        <video id="${mid}" src="${mediaUrl(m.name)}" controls preload="metadata" playsinline></video>
+        <div class="vctl"><button onclick="rate('${mid}',0.25)">0.25×</button><button onclick="rate('${mid}',0.5)">0.5×</button><button onclick="rate('${mid}',1)">1×</button>
+        <button onclick="step('${mid}',-1)">◀ 1 格</button><button onclick="step('${mid}',1)">1 格 ▶</button><span class="t" id="${mid}_t">0.000 s</span></div></div>`;
+      return `<div class="mbox"><div class="cap">圖片 ${esc(m.name)} <button onclick="openMz('${mid}')">量座標</button></div><img id="${mid}" src="${mediaUrl(m.name)}" alt="${esc(m.name)}"></div>`;
+    }).join('') || '<div style="color:#999;padding:8px">（這頁沒有圖片或影片）</div>';
+    const gp = (s.gaps || []).length ? `<div class="gaps"><b>這頁要補（缺漏檢查）：</b><ul>${s.gaps.map(x => '<li>' + esc(x) + '</li>').join('')}</ul></div>` : '';
+    main.insertAdjacentHTML('beforeend', `<section class="slide" id="${id}"><div class="txt"><h2>第 ${s.n} 頁</h2>${gp}${paras}
+      <div class="note" style="margin-top:10px;color:#555">規格卡（每一項都要寫到）：① 物件：大小、起點座標、用哪張圖　② 什麼時候出現／消失　③ 怎麼動：每幾 ms 移幾 px　④ 畫面在哪個時間點變成什麼（座標、實心／空心、閃爍週期）　⑤ 按鍵　⑥ 七段／LED／蜂鳴器　⑦ 暫停／時停時畫面上留著哪些東西</div>
+      <textarea data-k="${s.n}" placeholder="看圖片／影片後，把文字沒寫的規則寫在這裡（座標、速度、畫面怎麼變）。會自動保存在這台電腦的瀏覽器。">${esc(notes[s.n] || '')}</textarea></div>
+      <div class="med">${meds}</div></section>`);
+  });
+  document.querySelectorAll('textarea[data-k]').forEach(t => t.addEventListener('input', () => { notes[t.dataset.k] = t.value; saveNotes(); }));
+  document.querySelectorAll('video').forEach(v => v.addEventListener('timeupdate', () => { const e = document.getElementById(v.id + '_t'); if (e) e.textContent = v.currentTime.toFixed(3) + ' s'; }));
+}
+function rate(id, r) { document.getElementById(id).playbackRate = r; }
+function step(id, d) { const v = document.getElementById(id); v.pause(); v.currentTime = Math.max(0, v.currentTime + d / 30); }
+function copyText(t) {
+  const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta);
+}
+function copyNotes() {
+  const lines = DATA.slides.filter(s => (notes[s.n] || '').trim()).map(s => '（第' + s.n + '頁）' + notes[s.n].trim().replace(/\s*\n\s*/g, '；'));
+  copyText(lines.join('\n')); alert(lines.length ? '已複製 ' + lines.length + ' 頁筆記，貼到題目.txt 的「補充：」後面。' : '還沒有寫任何筆記。');
+}
+
+/* ---------- 量座標：四點透視校正（照片斜拍也能用） ---------- */
+function solve(A, b) {           // 高斯消去法解 Ax=b
+  const n = b.length;
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+    if (Math.abs(A[c][c]) < 1e-12) return null;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+  }
+  return b.map((v, i) => v / A[i][i]);
+}
+function homography(src, dst) {  // 回傳把 src 點對應到 dst 的 3x3 矩陣
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  const h = solve(A, b); if (!h) return null;
+  return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
+}
+function apply(H, x, y) { const w = H[6] * x + H[7] * y + H[8]; return [(H[0] * x + H[1] * y + H[2]) / w, (H[3] * x + H[4] * y + H[5]) / w]; }
+function inv(H) {
+  const [a, b, c, d, e, f, g, h, i] = H, A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+  const det = a * A + b * B + c * C;
+  return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
+}
+const CORNER_NAMES = ['左上角', '右上角', '右下角', '左下角'];
+const LCD_CORNERS = [[0, 0], [128, 0], [128, 64], [0, 64]];
+const calib = {};   // 每個媒體各自的校正（同一頁影片換畫面時不用重點）
+let mz = null;
+function openMz(id) {
+  const src = document.getElementById(id); if (!src) return;
+  if (src.tagName === 'VIDEO') src.pause();
+  const wrap = document.getElementById('mzWrap'); wrap.innerHTML = '';
+  const isV = src.tagName === 'VIDEO';
+  const el = document.createElement(isV ? 'video' : 'img'); el.src = src.src;
+  if (isV) { el.preload = 'auto'; el.muted = true; }
+  const cv = document.createElement('canvas'); wrap.appendChild(el); wrap.appendChild(cv);
+  mz = { id, el, cv, isV, corners: calib[id] ? calib[id].corners.slice() : [], pts: [], grid: false };
+  document.getElementById('mzTitle').textContent = '量座標：' + id;
+  document.getElementById('mzV').style.display = isV ? '' : 'none';
+  document.getElementById('mz').style.display = 'block';
+  const ready = () => { if (isV) el.currentTime = src.currentTime; fit(); mzDraw(); };
+  if (isV) el.addEventListener('loadedmetadata', ready, { once: true }); else if (el.complete) ready(); else el.addEventListener('load', ready, { once: true });
+  if (isV) el.addEventListener('seeked', () => { document.getElementById('mzT').textContent = el.currentTime.toFixed(3) + ' s'; mzDraw(); });
+  cv.onclick = mzClick; cv.onmousemove = mzMove;
+  window.onresize = () => { fit(); mzDraw(); };
+}
+function natSize() { return mz.isV ? [mz.el.videoWidth, mz.el.videoHeight] : [mz.el.naturalWidth, mz.el.naturalHeight]; }
+function fit() {
+  const st = document.querySelector('#mz .stage').getBoundingClientRect(), [nw, nh] = natSize();
+  if (nw && nh) { const k = Math.min((st.width - 20) / nw, (st.height - 20) / nh); mz.el.style.width = Math.floor(nw * k) + 'px'; mz.el.style.height = Math.floor(nh * k) + 'px'; }
+  const r = mz.el.getBoundingClientRect(); mz.cv.width = r.width; mz.cv.height = r.height; mz.cv.style.width = r.width + 'px'; mz.cv.style.height = r.height + 'px'; }
+function toNat(ev) { const r = mz.cv.getBoundingClientRect(), [w, h] = natSize(); return [(ev.clientX - r.left) * w / r.width, (ev.clientY - r.top) * h / r.height]; }
+function toScr(x, y) { const [w, h] = natSize(); return [x * mz.cv.width / w, y * mz.cv.height / h]; }
+function H() { if (mz.corners.length < 4) return null; if (!mz.H) mz.H = homography(mz.corners, LCD_CORNERS); return mz.H; }
+function lcdOf(nx, ny) { const h = H(); if (!h) return null; const [u, v] = apply(h, nx, ny); return [u, v]; }
+function mzCalib() { mz.corners = []; mz.H = null; delete calib[mz.id]; mzDraw(); }
+function mzGrid() { mz.grid = !mz.grid; mzDraw(); }
+function mzUndo() { if (mz.pts.length) mz.pts.pop(); else if (mz.corners.length) { mz.corners.pop(); mz.H = null; delete calib[mz.id]; } mzDraw(); }
+function mzClear() { mz.pts = []; mzDraw(); }
+function mzClose() { document.getElementById('mz').style.display = 'none'; if (mz && mz.isV) mz.el.pause(); window.onresize = null; }
+function mzPlay() { if (mz.el.paused) mz.el.play(); else mz.el.pause(); }
+function mzStep(d) { const fps = +document.getElementById('mzFps').value; mz.el.pause(); mz.el.currentTime = Math.max(0, mz.el.currentTime + d / fps); }
+function mzClick(ev) {
+  const p = toNat(ev);
+  if (mz.corners.length < 4) { mz.corners.push(p); mz.H = null; if (mz.corners.length === 4) calib[mz.id] = { corners: mz.corners.slice() }; mzDraw(); return; }
+  const l = lcdOf(p[0], p[1]); if (!l) return;
+  mz.pts.push({ n: p, x: Math.floor(l[0]), y: Math.floor(l[1]), fx: l[0], fy: l[1], t: mz.isV ? mz.el.currentTime : null });
+  mzDraw();
+}
+function mzMove(ev) {
+  const e = document.getElementById('mzHover');
+  if (mz.corners.length < 4) { e.textContent = '（先校正）'; return; }
+  const l = lcdOf(...toNat(ev)); const x = Math.floor(l[0]), y = Math.floor(l[1]);
+  e.textContent = (x >= 0 && x < 128 && y >= 0 && y < 64) ? `x=${x}, y=${y}` : `x=${x}, y=${y}（LCD 外）`;
+}
+function mzDraw() {
+  if (!mz) return;
+  const g = mz.cv.getContext('2d'); g.clearRect(0, 0, mz.cv.width, mz.cv.height);
+  g.lineWidth = 2; g.font = '13px sans-serif';
+  mz.corners.forEach((c, i) => { const [sx, sy] = toScr(...c); g.strokeStyle = '#ffd27a'; g.beginPath(); g.arc(sx, sy, 6, 0, 7); g.stroke(); g.fillStyle = '#ffd27a'; g.fillText(CORNER_NAMES[i], sx + 8, sy - 8); });
+  const h = H();
+  if (h) {
+    const Hi = inv(h);
+    const line = (a, b, c, d) => { const [x1, y1] = toScr(...apply(Hi, a, b)), [x2, y2] = toScr(...apply(Hi, c, d)); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+    g.strokeStyle = 'rgba(80,200,255,.9)'; g.lineWidth = 1.5;
+    line(0, 0, 128, 0); line(128, 0, 128, 64); line(128, 64, 0, 64); line(0, 64, 0, 0);
+    if (mz.grid) {
+      for (let x = 8; x < 128; x += 8) { g.strokeStyle = x % 32 ? 'rgba(80,200,255,.25)' : 'rgba(80,200,255,.6)'; line(x, 0, x, 64); }
+      for (let y = 8; y < 64; y += 8) { g.strokeStyle = y % 16 ? 'rgba(80,200,255,.25)' : 'rgba(80,200,255,.6)'; line(0, y, 128, y); }
+    }
+  }
+  mz.pts.forEach((p, i) => { const [sx, sy] = toScr(...p.n); g.strokeStyle = '#ff6b6b'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx - 7, sy); g.lineTo(sx + 7, sy); g.moveTo(sx, sy - 7); g.lineTo(sx, sy + 7); g.stroke(); g.fillStyle = '#ff6b6b'; g.fillText(String(i + 1), sx + 6, sy + 16); });
+  // 側欄
+  document.getElementById('mzTip').innerHTML = mz.corners.length < 4
+    ? `校正第 ${mz.corners.length + 1} 點：請點 LCD 點陣區的<b>${CORNER_NAMES[mz.corners.length]}</b>。` + (mz.isV ? '<br>（影片先停在 LCD 清楚的畫面）' : '')
+    : '校正完成。藍框應該剛好框住 LCD；不準就按「重新校正」。<br>現在點畫面上的東西就會記錄 LCD 座標。';
+  const list = document.getElementById('mzList'); list.innerHTML = mz.pts.map(p => `<li>(${p.x}, ${p.y})${p.t !== null ? '　t=' + p.t.toFixed(3) + 's' : ''}</li>`).join('');
+  let calc = '', out = mz.pts.map((p, i) => `點${i + 1}: x=${p.x}, y=${p.y}` + (p.t !== null ? `（影片 ${p.t.toFixed(2)} 秒）` : '')).join('\n');
+  if (mz.pts.length >= 2) {
+    const a = mz.pts[mz.pts.length - 2], b = mz.pts[mz.pts.length - 1];
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(b.fx - a.fx, b.fy - a.fy);
+    calc = `最後兩點：dx=${dx}, dy=${dy}（寬 ${Math.abs(dx) + 1}、高 ${Math.abs(dy) + 1} px）`;
+    let speed = '';
+    if (a.t !== null && b.t !== null && Math.abs(b.t - a.t) > 0.01) {
+      const dt = Math.abs(b.t - a.t), pps = d / dt;
+      speed = `\n速度：${dt.toFixed(2)} 秒走 ${d.toFixed(1)} px ≈ 每秒 ${pps.toFixed(1)} px ≈ 每 ${Math.round(1000 / pps)} ms 移 1 px`;
+      calc += `<br>經過 ${dt.toFixed(2)} 秒，移動 ${d.toFixed(1)} px<br>≈ 每秒 ${pps.toFixed(1)} px ≈ <b>每 ${Math.round(1000 / pps)} ms 移 1 px</b>`;
+      calc += '<br><span class="note">慢動作影片的時間可能被拉長，請和題目文字對照。</span>';
+    }
+    out += `\n點${mz.pts.length - 1}→點${mz.pts.length}: dx=${dx}, dy=${dy}` + speed;
+  }
+  document.getElementById('mzCalc').innerHTML = calc;
+  document.getElementById('mzOut').value = out;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && mz) mzClose(); });
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "16:17:24"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": true, "msg": "", "min": 5.5}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": false, "msg": "遊戲畫面要在 y=56 畫判定線（x 0～127），左上 (0,0) 用 5×7 小字 \"Combo:0\"，開始時畫面中間不要有東西；音符要每 800 ms 產生一個，16×4 實心、從 y=8 出現，難度 3 時每 30 ms 往下 1 格（第一個音符 None、0.6 秒掉 None 格）；音符的軌道要用 rand()%7 隨機（0 條不同軌道）；掉落速度要依難度：每 (60-10×難度) ms 往下 1 格，難度 5 是每 10 ms（0.3 秒掉 None 格，應約 30）", "min": 8.3}
+{"event": "feedback", "item": 2, "round": 1, "stage": "P2", "pass": true, "msg": "", "min": 10.9}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": true, "msg": "", "min": 13.6}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": true, "msg": "", "min": 18.4}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": true, "msg": "", "min": 21.2}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": true, "msg": "", "min": 24.1}
+{"event": "feedback", "item": 7, "round": 0, "stage": "EX", "pass": true, "msg": "", "min": 26.9}
+{"event": "end", "min": 26.9}

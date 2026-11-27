@@ -1,0 +1,27 @@
+﻿<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模考卷 01｜軌道修復</title><link rel="stylesheet" href="../頁面.css">
+<main>
+<p class="tag">模考卷 01 · LAB 1–6 · 100 分</p>
+<h1>軌道修復</h1>
+<p>你控制太空維修工具在 LCD 下方修復軌跡。筆會留下永久的黑線，橡皮擦可清掉筆跡並消除靠近的隕石。隕石離開左側會損失生命。</p>
+<div class="note">基礎 A1～A8 共 80 分，進階 B1～B3 共 20 分。各項可分開驗收。建議緊湊練習 90 分鐘，完整模考 150 分鐘。使用 Timer 中斷，範圍到 Lab6。</div>
+<h2>素材與操作</h2>
+<p>原始素材皆為 8×8。<a href="素材/pen.bmp" download>pen.bmp</a>　<a href="素材/eraser.bmp" download>eraser.bmp</a>　<a href="素材/meteor.bmp" download>meteor.bmp</a></p>
+<p>座標以 LCD 左上為 <code>(0, 0)</code>，右下為 <code>(127, 63)</code>。上方 y=0～15 為資訊列，下方 y=16～63 為作業區。下列按鍵編號以 Board_Check 顯示的 RAW 值為準。</p>
+<p><kbd>9</kbd> 開始／重開　<kbd>2</kbd> 上　<kbd>4</kbd> 左　<kbd>6</kbd> 右　<kbd>8</kbd> 下　<kbd>5</kbd> 切換筆與橡皮擦　<kbd>PB15</kbd> 暫停／繼續（進階）</p>
+<h2>基礎功能</h2>
+<article><h3>A1　待機與開局 <span class="score">5 分</span></h3><p>開機待機顯示 <code>ORBIT REPAIR</code> 和 <code>9: START</code>。按 9 清除待機畫面，進入遊戲。遊戲中按 9 不重置。</p></article>
+<article><h3>A2　Bitmap 與畫面配置 <span class="score">10 分</span></h3><p>使用三張指定 BMP。開局工具為筆，左上座標 <code>(12,40)</code>。第一顆隕石的左上座標為 <code>(120,36)</code>。上方資訊列顯示 <code>HP:4 PEN</code>，使用橡皮擦時顯示 <code>HP:4 ERASE</code>。依目前生命值更新數字。</p></article>
+<article><h3>A3　按鍵移動與換工具 <span class="score">10 分</span></h3><p>每次方向鍵改變 4 像素，工具的 8×8 圖片不得離開作業區。碰到邊界停住。5 鍵在筆與橡皮擦間切換，座標維持原處。每次按下只執行一次，放開後再接受下一次按下。</p></article>
+<article><h3>A4　筆跡圖層與橡皮擦 <span class="score">15 分</span></h3><p>筆尖是圖內 <code>(0,7)</code>。工具成功移動時，將舊筆尖到新筆尖沿途的每個像素畫黑，包含兩端。橡皮擦的接觸線是圖內 <code>(0,7)</code>～<code>(4,7)</code>，移動時清除整條接觸線掃過的所有筆跡，包含兩端。</p><p>畫面疊放順序為筆跡、隕石、工具、資訊列。工具經過舊筆跡時，圖案的空白處仍看得到下方內容，移走後舊筆跡應完整保留。切換工具或撞牆未移動時不增減筆跡。</p><p class="testline">驗收：先畫水平線，再從旁邊跨過舊線。切成橡皮擦擦掉其中一段，移走工具後確認只清除了掃過的位置。</p></article>
+<article><h3>A5　Timer 與隕石 <span class="score">15 分</span></h3><p>使用硬體 Timer 中斷的時間基準。隕石每 400 ms 往左移 4 像素，開局經完整 400 ms 才第一次移動。下一步若會讓 x&lt;0，隕石消失並扣 1 HP。當仍有生命，移除後等一個完整間隔才生成下一顆，從 x=120 出現，y 依 <code>36 → 24 → 48 → 36</code> 循環。畫面同時最多一顆。</p><p class="testline">驗收：不操作時能獨立移動。經過 x=0 的一格後才扣血，且同一顆只扣一次。</p></article>
+<article><h3>A6　命中判定與加分 <span class="score">10 分</span></h3><p>橡皮擦的五個接觸像素中，只要任一點碰到隕石 BMP 的黑點，隕石就消失並加 5 分，這顆不再扣血。接觸 BMP 的白點、橡皮擦本體或筆尖均不算。判斷目前位置即可，工具移動、切換工具、隕石移動或生成後，都要檢查一次。下一顆依 A5 規則出現。</p><p class="testline">驗收：第一顆隕石出現後，將工具移到 (12,36)，切成橡皮擦等待。隕石移至 (12,36) 時，接觸線會碰到底列黑點，只加一次 5 分。相同位置改用筆就不應得分。</p></article>
+<article><h3>A7　七段與 LED <span class="score">10 分</span></h3><p>七段右靠顯示分數，前方留白，零分只亮最右一個 0。四顆 LED 顯示剩餘 HP，從左側開始亮，扣血從右側減。按鍵與 LCD 更新時，七段持續顯示。</p></article>
+<article><h3>A8　結束與重開 <span class="score">5 分</span></h3><p>HP 到 0 時停止遊戲，LCD 顯示 <code>GAME OVER</code> 及總分，七段保留分數，LED 全滅。按 9 清除舊筆跡與舊分數，按開局狀態開始新一輪。</p></article>
+<h2>進階功能</h2>
+<article><h3>B1　PB15 暫停與續跑 <span class="score">10 分</span></h3><p>由 PB15 外部中斷提出事件。暫停顯示 <code>PAUSE</code>，保持位置、筆跡、生命和分數，忽略 Keypad 操作。再次按 PB15 恢復，保留隕石下一步的剩餘時間。例如距移動還差 150 ms 時暫停，恢復後仍要等約 150 ms。待機和結束時忽略 PB15。</p></article>
+<article><h3>B2　難度與蜂鳴器 <span class="score">5 分</span></h3><p>分數到 10 時，下一個隕石間隔縮短為 250 ms。每次命中發出約 100 ms 短音，音效播放時仍可按鍵、移動和刷新顯示。</p></article>
+<article><h3>B3　實板流暢度 <span class="score">5 分</span></h3><p>交替快速點按和長按，觀察 LCD、七段、LED。舊圖不留殘影，畫面無反覆清屏，按鍵不讓顯示長時間變暗，隕石走動和暫停節奏穩定。</p></article>
+<p><a href="../00_開始.html">回模考入口</a></p>
+</main></html>

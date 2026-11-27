@@ -1,0 +1,17 @@
+#ifndef ASSET_IMG_STAND_H
+#define ASSET_IMG_STAND_H
+#include "core/exam_gfx.h"
+
+static const uint8_t img_stand_bits[] = {
+    0x00, 0x00, 0x00, 0x00, 0x60, 0x10, 0xf7, 0xff, 0xf7, 0x10, 0x60, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x0f, 0x00,
+    0x0f, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+};
+typedef char img_stand_size_check[(sizeof(img_stand_bits) == EX_BITMAP_BYTES(16u, 12u)) ? 1 : -1];
+static const ExBitmap img_stand = {16u, 12u, img_stand_bits};
+#define ASSET_IMG_STAND_X (0)
+#define ASSET_IMG_STAND_Y (0)
+#define ASSET_IMG_STAND_TIP_X (0)
+#define ASSET_IMG_STAND_TIP_Y (0)
+
+#endif

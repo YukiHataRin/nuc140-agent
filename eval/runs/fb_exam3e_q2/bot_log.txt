@@ -1,0 +1,14 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "11:26:44"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": true, "msg": "", "min": 5.7}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": true, "msg": "", "min": 8.0}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": true, "msg": "", "min": 10.3}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": false, "msg": "收到 PAUSE（大小寫都要）要暫停：game_pause(1)、(44,16) 顯示 \"PAUSE\"、障礙物停住（2→122、0 點）。收指令：char w[16]; int a[4]; int n = uart_read_cmd(w, 16, a, 4); if (n >= 0) { if (str_is(w, \"PAUSE\")) ... }，注意 PAUSE 沒有數字 n = 0，寫 n > 0 會收不到；收到 BEST 要回傳 \"BEST 最高分\\n\"（['S3\\n']）", "min": 16.9}
+{"event": "feedback", "item": 4, "round": 1, "stage": "P4", "pass": false, "msg": "收到 PAUSE（大小寫都要）要暫停：game_pause(1)、(44,16) 顯示 \"PAUSE\"、障礙物停住（2→122、0 點）。收指令：char w[16]; int a[4]; int n = uart_read_cmd(w, 16, a, 4); if (n >= 0) { if (str_is(w, \"PAUSE\")) ... }，注意 PAUSE 沒有數字 n = 0，寫 n > 0 會收不到；收到 BEST 要回傳 \"BEST 最高分\\n\"（['S3\\n']）", "min": 23.5}
+{"event": "feedback", "item": 4, "round": 2, "stage": "P4", "pass": false, "msg": "收到 PAUSE（大小寫都要）要暫停：game_pause(1)、(44,16) 顯示 \"PAUSE\"、障礙物停住（2→122、0 點）。收指令：char w[16]; int a[4]; int n = uart_read_cmd(w, 16, a, 4); if (n >= 0) { if (str_is(w, \"PAUSE\")) ... }，注意 PAUSE 沒有數字 n = 0，寫 n > 0 會收不到；收到 BEST 要回傳 \"BEST 最高分\\n\"（['S3\\n']）", "min": 30.5}
+{"event": "feedback", "item": 4, "round": 3, "stage": "P4", "pass": false, "msg": "收到 PAUSE（大小寫都要）要暫停：game_pause(1)、(44,16) 顯示 \"PAUSE\"、障礙物停住（2→122、0 點）。收指令：char w[16]; int a[4]; int n = uart_read_cmd(w, 16, a, 4); if (n >= 0) { if (str_is(w, \"PAUSE\")) ... }，注意 PAUSE 沒有數字 n = 0，寫 n > 0 會收不到；收到 BEST 要回傳 \"BEST 最高分\\n\"（['S3\\n']）", "min": 37.5}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": true, "msg": "", "min": 44.4}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": true, "msg": "", "min": 46.7}
+{"event": "feedback", "item": 7, "round": 0, "stage": "EX", "pass": true, "msg": "", "min": 49.0}
+{"event": "end", "min": 49.1}
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "12:16:01"}
+{"event": "end", "min": 0.1}

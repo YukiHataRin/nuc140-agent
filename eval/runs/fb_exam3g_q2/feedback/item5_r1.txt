@@ -1,0 +1,1 @@
+門檻 eeprom_write_int(0, 門檻)、警報次數 eeprom_write_int(4, 次數)，改變時才寫；app_init 用 eeprom_read_int(0, 80)、eeprom_read_int(4, 0) 讀回（畫面相同 True；78/77 警報 False）

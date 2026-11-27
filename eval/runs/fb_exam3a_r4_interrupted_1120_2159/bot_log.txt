@@ -1,0 +1,6 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "18:56:38"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": true, "msg": "", "min": 6.0}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": true, "msg": "", "min": 9.5}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": false, "msg": "球等待發射時要在 (擋板x+7, 58)，跟著擋板動（None）；按 5 發射後球要往右上 45 度、每 25 ms 走 1 格（x+1、y-1）（0.25 秒後在 None）；球打到磚塊時那塊磚要消失、球反彈、最下排 +10 分（剩 24 塊、七段 ___0）；球掉到擋板上（球 y=58、往下、和擋板重疊）要往上反彈，現在沒有彈起來（None）", "min": 19.1}
+{"event": "feedback", "item": 3, "round": 1, "stage": "P3", "pass": true, "msg": "", "min": 23.8}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": true, "msg": "", "min": 27.3}

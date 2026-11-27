@@ -1,0 +1,1 @@
+每得 1 分要用 UART 送出 "S分數\n"（link_send('S', score)）（[]）；收到 PAUSE（大小寫都要）要暫停：game_pause(1)、(44,16) 顯示 "PAUSE"、障礙物停住（None→None、5 點）；收到 RESUME 要繼續，"PAUSE" 消失（None→None）；收到 BEST 要回傳 "BEST 最高分\n"（[]）

@@ -1,0 +1,22 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "09:55:52"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": false, "msg": "開機畫面：第 0 行 \"Beacon Rescue\"、第 2 行 \"PB15 TO START\"，七段 \"----\"，紅 LED 和 RGB 全暗。看到的情況：0/0 點、七段 ____、LED 0000、RGB (0, 0, 0)；按 PB15 開始：七段 \"0240\"（24.0 秒），探頭中心 x=64（y=52~54 的 3×3），掃描條 y=46~48，y=18 和 y=57 各一條界線（x=8~119）。看到的情況：七段 ____、探頭 None、掃描條 None", "min": 9.5}
+{"event": "feedback", "item": 1, "round": 1, "stage": "P1", "pass": false, "msg": "按 PB15 開始：七段 \"0240\"（24.0 秒），探頭中心 x=64（y=52~54 的 3×3），掃描條 y=46~48，y=18 和 y=57 各一條界線（x=8~119）。看到的情況：七段 0239、探頭 64、掃描條 (58, 69, 12)", "min": 11.5}
+{"event": "feedback", "item": 1, "round": 2, "stage": "P1", "pass": false, "msg": "按 PB15 開始：七段 \"0240\"（24.0 秒），探頭中心 x=64（y=52~54 的 3×3），掃描條 y=46~48，y=18 和 y=57 各一條界線（x=8~119）。看到的情況：七段 0239、探頭 64、掃描條 (58, 69, 12)", "min": 15.0}
+{"event": "feedback", "item": 1, "round": 3, "stage": "P1", "pass": false, "msg": "按 PB15 開始：七段 \"0240\"（24.0 秒），探頭中心 x=64（y=52~54 的 3×3），掃描條 y=46~48，y=18 和 y=57 各一條界線（x=8~119）。看到的情況：七段 0239、探頭 64、掃描條 (58, 69, 12)", "min": 16.9}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": true, "msg": "", "min": 19.0}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": false, "msg": "遮蔽中仍要收 UART 信標（十字出現、不回傳）；解除後時間從原本的剩餘時間續走、半徑依當下 VR1 更新。看到的情況：遮蔽中十字 False、解除後七段 0234、掃描條 (58, 70, 13) 應半徑 20", "min": 21.9}
+{"event": "feedback", "item": 3, "round": 1, "stage": "P3", "pass": false, "msg": "按 8 遮蔽 1.6 秒：顯示 \"SHADE\"，時間、探頭、半徑都凍結，按 4/6、PB15、8 都沒作用。看到的情況：七段 0234→0234、探頭 64→64、掃描條 (58, 70, 13)→(44, 84, 41)、PB15 送出 ''；遮蔽中仍要收 UART 信標（十字出現、不回傳）；解除後時間從原本的剩餘時間續走、半徑依當下 VR1 更新。看到的情況：遮蔽中十字 True、解除後七段 0234、掃描條 (44, 84, 41) 應半徑 20", "min": 24.8}
+{"event": "feedback", "item": 3, "round": 2, "stage": "P3", "pass": true, "msg": "", "min": 27.7}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": false, "msg": "信標中心在掃描條內（含兩端）：回 \"R\"＋編號＋\"1\"、清掉十字、紅 LED 從左邊多亮一顆。看到的情況：含端點", "min": 30.5}
+{"event": "feedback", "item": 4, "round": 1, "stage": "P4", "pass": false, "msg": "信標中心在掃描條內（含兩端）：回 \"R\"＋編號＋\"1\"、清掉十字、紅 LED 從左邊多亮一顆。看到的情況：含端點", "min": 36.2}
+{"event": "feedback", "item": 4, "round": 2, "stage": "P4", "pass": false, "msg": "遮蔽結束後掃描成功要回 3 byte \"R11\"。看到的情況：'R10'；信標中心在掃描條內（含兩端）：回 \"R\"＋編號＋\"1\"、清掉十字、紅 LED 從左邊多亮一顆。看到的情況：含端點", "min": 39.2}
+{"event": "feedback", "item": 4, "round": 3, "stage": "P4", "pass": false, "msg": "信標中心在掃描條內（含兩端）：回 \"R\"＋編號＋\"1\"、清掉十字、紅 LED 從左邊多亮一顆。看到的情況：含端點", "min": 42.2}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": false, "msg": "任務中 RGB 藍色呼吸：每 0.8 秒一個循環，亮度 25%→100%→25%，從 25% 開始（用 PWM 控制 RGB 亮度）。看到的情況：藍色 True；開始 207、約 0.4 秒 159、約 0.8 秒 159", "min": 45.1}
+{"event": "feedback", "item": 5, "round": 1, "stage": "P5", "pass": false, "msg": "任務中 RGB 藍色呼吸：每 0.8 秒一個循環，亮度 25%→100%→25%，從 25% 開始（用 PWM 控制 RGB 亮度）。看到的情況：藍色 True；開始 207、約 0.4 秒 159、約 0.8 秒 159", "min": 48.2}
+{"event": "feedback", "item": 5, "round": 2, "stage": "P5", "pass": false, "msg": "任務中 RGB 藍色呼吸：每 0.8 秒一個循環，亮度 25%→100%→25%，從 25% 開始（用 PWM 控制 RGB 亮度）。看到的情況：藍色 True；開始 207、約 0.4 秒 159、約 0.8 秒 159", "min": 51.3}
+{"event": "feedback", "item": 5, "round": 3, "stage": "P5", "pass": false, "msg": "任務中 RGB 藍色呼吸：每 0.8 秒一個循環，亮度 25%→100%→25%，從 25% 開始（用 PWM 控制 RGB 亮度）。看到的情況：藍色 True；開始 207、約 0.4 秒 159、約 0.8 秒 159", "min": 54.4}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": true, "msg": "", "min": 57.4}
+{"event": "feedback", "item": 7, "round": 0, "stage": "EX", "pass": true, "msg": "", "min": 60.4}
+{"event": "end", "min": 60.4}
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "10:56:24"}
+{"event": "end", "min": 0.1}

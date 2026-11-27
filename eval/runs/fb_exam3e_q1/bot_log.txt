@@ -1,0 +1,19 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "15:10:02"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": false, "msg": "開機畫面第 0 行要印 \"Dino Run\"，第 1～3 行印 \"Easy\"、\"Normal\"、\"Hard\"（0/0/0/0 點）；選到的難度那一行要整行反白（print_line_invert），由 vr_zone(3) 決定：VR1 0→Easy、2048→Normal、4095→Hard（VR0→[False, False, False]、2048→[False, False, False]、4095→[False, False, False]）；開機七段要顯示排行榜第 1 名（沒有紀錄是 0，seg_show），LED 全暗（____）；開機畫面按 5 要離開選單、進入遊戲畫面（選單和反白要消失）", "min": 9.8}
+{"event": "feedback", "item": 1, "round": 1, "stage": "P1", "pass": true, "msg": "", "min": 12.0}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": false, "msg": "遊戲畫面 y=56 要有地面線，恐龍 8×8 在 (10,48)（地面 0 點、恐龍 y=None）；按 5 開始遊戲的同一次按鍵不能也讓恐龍跳：app_key 用 if (state == 開機) {...} else if (state == 遊戲中) {...}，不要寫成兩個獨立的 if；開始遊戲（start_game）裡也不要呼叫 body_jump，body_jump 是「立刻跳」，只在按 5 跳躍時呼叫（開始後 0.1 秒恐龍 y=None）；恐龍要畫實心方塊 fill_rect(10, y, 8, 8, 1)，不是 draw_rect 外框（None 點，實心應該 64 點）；障礙物 6×8 在 y=48，從 x=128 往左，Easy 每 20 ms 走 1 格（Easy 400ms 走 None 格）", "min": 18.3}
+{"event": "feedback", "item": 2, "round": 1, "stage": "P2", "pass": true, "msg": "", "min": 20.4}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": true, "msg": "", "min": 26.7}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": false, "msg": "每得 1 分要用 UART 送出 \"S分數\\n\"（link_send('S', score)）（[]）；收到 PAUSE（大小寫都要）要暫停：game_pause(1)、(44,16) 顯示 \"PAUSE\"、障礙物停住（-1→116、0 點）；收到 BEST 要回傳 \"BEST 最高分\\n\"（[]）", "min": 33.1}
+{"event": "feedback", "item": 4, "round": 1, "stage": "P4", "pass": false, "msg": "每得 1 分要用 UART 送出 \"S分數\\n\"（link_send('S', score)）（[]）；收到 PAUSE（大小寫都要）要暫停：game_pause(1)、(44,16) 顯示 \"PAUSE\"、障礙物停住（-1→116、0 點）；收到 BEST 要回傳 \"BEST 最高分\\n\"（[]）", "min": 39.7}
+{"event": "feedback", "item": 4, "round": 2, "stage": "P4", "pass": false, "msg": "每得 1 分要用 UART 送出 \"S分數\\n\"（link_send('S', score)）（[]）；收到 PAUSE（大小寫都要）要暫停：game_pause(1)、(44,16) 顯示 \"PAUSE\"、障礙物停住（-1→116、0 點）；收到 BEST 要回傳 \"BEST 最高分\\n\"（[]）", "min": 46.4}
+{"event": "feedback", "item": 4, "round": 3, "stage": "P4", "pass": false, "msg": "每得 1 分要用 UART 送出 \"S分數\\n\"（link_send('S', score)）（[]）；收到 PAUSE（大小寫都要）要暫停：game_pause(1)、(44,16) 顯示 \"PAUSE\"、障礙物停住（-1→116、0 點）；收到 BEST 要回傳 \"BEST 最高分\\n\"（[]）", "min": 50.7}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": false, "msg": "結算七段停在這局分數、LED 全暗（__12）；結算按 9 回開機畫面，七段顯示新的最高分（__12）；最高分要存在 EEPROM：rank_insert 後 eeprom_save(0, top, sizeof top)，開機 eeprom_load（EEPROM，七段 __12）；分數比較低的那局不能蓋掉第 1 名（rank_insert）（__12）", "min": 55.2}
+{"event": "feedback", "item": 5, "round": 1, "stage": "P5", "pass": false, "msg": "結算七段停在這局分數、LED 全暗（__12）；結算按 9 回開機畫面，七段顯示新的最高分（__12）；最高分要存在 EEPROM：rank_insert 後 eeprom_save(0, top, sizeof top)，開機 eeprom_load（EEPROM，七段 __12）；分數比較低的那局不能蓋掉第 1 名（rank_insert）（__12）", "min": 57.5}
+{"event": "feedback", "item": 5, "round": 2, "stage": "P5", "pass": false, "msg": "結算七段停在這局分數、LED 全暗（__12）；結算按 9 回開機畫面，七段顯示新的最高分（__12）；最高分要存在 EEPROM：rank_insert 後 eeprom_save(0, top, sizeof top)，開機 eeprom_load（EEPROM，七段 ___0）；分數比較低的那局不能蓋掉第 1 名（rank_insert）（__12）", "min": 59.8}
+{"event": "feedback", "item": 5, "round": 3, "stage": "P5", "pass": false, "msg": "結算七段停在這局分數、LED 全暗（__12）；結算按 9 回開機畫面，七段顯示新的最高分（__12）；最高分要存在 EEPROM：rank_insert 後 eeprom_save(0, top, sizeof top)，開機 eeprom_load（EEPROM，七段 ___0）；分數比較低的那局不能蓋掉第 1 名（rank_insert）（__12）", "min": 62.2}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": true, "msg": "", "min": 64.5}
+{"event": "feedback", "item": 7, "round": 0, "stage": "EX", "pass": true, "msg": "", "min": 66.8}
+{"event": "end", "min": 66.9}
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "16:17:04"}
+{"event": "end", "min": 0.1}

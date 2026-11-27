@@ -1,0 +1,192 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>本地 AI 對話手冊</title>
+<style>
+body{font-family:"Microsoft JhengHei",sans-serif;max-width:860px;margin:24px auto;padding:0 16px;line-height:1.7;color:#222}
+h1{font-size:26px}h2{font-size:20px;border-left:6px solid #2a6;padding-left:8px;margin-top:32px}
+.card{border:1px solid #ccc;border-radius:8px;padding:12px 16px;margin:12px 0;background:#fafafa}
+.good{color:#063;font-weight:bold}.bad{color:#a00;font-weight:bold}
+pre{background:#f0f0f0;padding:10px;border-radius:6px;white-space:pre-wrap}
+code{background:#eee;padding:1px 4px;border-radius:3px}
+.big{font-size:18px;font-weight:bold}
+</style></head><body>
+<h1>本地 AI 對話手冊（RC1）</h1>
+<p class="big">一句話：AI 聽得懂白話。只要講清楚「我做了什麼 → 看到什麼 → 應該是什麼」，不需要懂程式。</p>
+
+<h2>0. 開考 5 分鐘內要做的事</h2>
+<div class="card">
+<ol>
+<li>把 USB 裡的 <code>NUC140_Offline_AI</code> 整個資料夾複製到桌面（從桌面跑比較快）。</li>
+<li>雙擊 <code>環境檢查.bat</code>，檢查畫面上的「通過／警告／失敗」。遇到失敗先照該行提示處理，結果也會存到 <code>環境檢查結果.txt</code>。</li>
+<li>模型<b>不用另外開</b>。環境檢查已載入 GPT-OSS 就直接沿用，否則 <code>04_AI寫程式.bat</code> 會顯示「正在載入本機模型」。</li>
+<li>用 Keil 打開 <code>Keil\KEIL\OfflineExam.uvproj</code>，上方 target 選 <b>Answer</b>。</li>
+</ol>
+</div>
+
+<h2>1. 把題目告訴 AI（寫 題目.txt）</h2>
+<div class="card">
+<p><b>助教給 PPT 的話（最快）：</b>把 PPTX 檔<b>拖到</b> <code>05_題目轉文字.bat</code> 上面放開。工具會自動把題目說明和每一個 (5%)、(10%) 項目轉成 <code>題目.txt</code>，然後打開記事本。題目裡的圖片會存到 <code>題目圖片</code> 資料夾。</p>
+<p>記事本打開後，你要補三件事：</p>
+<ol>
+<li><b>按鍵對應</b>：看題目圖片，填上 S、-、+、&gt; 各是板子上的哪個按鍵，例如 S=按鍵5。</li>
+<li><b>補充</b>：只有圖片或影片才看得到、文字沒寫的規則，用白話寫進去，例如「數字是從右邊一個一個推進來的」。</li>
+<li><b>「顯示程式合格」「程式流暢度」這種品質項目</b>：把最前面的 <code>*</code> 刪掉，因為它們不是要寫的功能，函式庫本來就處理好了。</li>
+</ol>
+<p><b>助教只給 PDF 的話：</b>用 Edge 打開 PDF，按 Ctrl+A、Ctrl+C，貼到記事本，存成 txt 檔（編碼選 UTF-8）。再把這個 txt 拖到 <code>05_題目轉文字.bat</code> 上。</p>
+<p>轉好之後，雙擊 <code>04_AI寫程式.bat</code> 開始。沒有 PPT 也沒有 PDF 的話，就雙擊 04，它會打開空白的 <code>題目.txt</code>，照下面的格式自己打。</p>
+<pre>（第一段：題目的整體說明，照抄助教的文字就好）
+寶可夢左右擺動遊戲。LCD 左上角顯示名字，角色在畫面中間左右來回擺動……
+
+圖片: charmander.h, ball.h
+* 角色以畫面中間為中心，左右正弦擺動，4 秒一個來回
+* 按 1 換下一隻角色，名字跟著換
+* 七段顯示器顯示經過秒數，PB15 暫停/繼續
+* 碰到球扣 1 滴血，血量顯示在右上角，0 滴血顯示 GAME OVER</pre>
+<ul>
+<li><b>每個得分項目寫成一行，最前面加 <code>*</code></b>，順序照助教的題目。</li>
+<li>題目裡的<b>數字一個都不要漏</b>（秒數、速度、座標、分數、幾顆 LED）。工具會提示可能沒寫到的數字，實際行為要上板驗收。</li>
+<li>題目沒講清楚的地方，自己補一句白話，例如「（球碰到牆會反彈）」。</li>
+<li>有圖片時，先用 Bitmap 工具把 BMP 轉成 .h，放進 <code>Keil\assets\</code>，再把檔名寫在「圖片:」那一行。</li>
+<li>助教直接給 C 陣列（像小火龍範例那樣）也可以：把陣列包成 <code>ExBitmap</code> 後存成 .h 放進 assets，並在題目說明寫出尺寸。小火龍可參考現成的 <code>charmander.h</code>。</li>
+</ul>
+</div>
+
+<h2>2. 每做完一項，畫面會問你</h2>
+<div class="card">
+<pre>  直接按 Enter = 確認已驗收，做下一項
+  輸入問題描述 = 讓 AI 修正
+  也可以輸入 1~9 選常見問題
+  r = 這一項重做   u = 回到上一版   a = 剩下的項目自動做完   q = 結束
+  b = 回到最後驗收通過的版本   b 3 = 回到第 3 項驗收版本</pre>
+<p>每做完一項，就在 Keil 按 <b>Build (F7) → Download (F8)</b>，然後按板子 RESET 實際測試。畫面上的<b>青色「驗收」那一行</b>，就是這一項該怎麼測。</p>
+<p><b>先去驗收再按 Enter。</b>題目的每一小題是同一個遊戲一層一層疊上去的，前面錯了，後面一定跟著錯。<b>按 Enter 就等於告訴工具「這一項我驗過了，是對的」</b>，工具會把這一版存成「已驗收版本」，之後修正時會保護它。</p>
+<p><b>每次 AI 修完錯誤，畫面會列出「請重新測試：第1項…第k項」。</b>花 1 分鐘把前面幾項也重新測一遍。發現前面被改壞了，就打 <code>u</code> 退回上一版，再換個說法描述剛才的問題。</p>
+</div>
+
+<h2>2.5 白話規範：名稱對照表（寫題目、講錯誤都照這個講）</h2>
+<div class="card">
+<p>AI 已經學過這張表，你照這些名稱講，它就知道是哪一個硬體，不會搞錯左右或編號。</p>
+<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%">
+<tr style="background:#e8f4ec"><th>硬體</th><th>你這樣講</th><th>代表什麼</th></tr>
+<tr><td>按鍵（3×3）</td><td>按鍵1 ~ 按鍵9</td><td>從左上到右下：第一排 1 2 3、第二排 4 5 6、第三排 7 8 9。題目若用 S、+、-、&gt; 等符號，在題目.txt 寫一行「按鍵對應：S=按鍵5，+=按鍵6…」</td></tr>
+<tr><td>PB15 按鈕</td><td>PB15</td><td>板子上單獨的那顆按鈕（外部中斷）</td></tr>
+<tr><td>按法</td><td>短按／按住／放開／長按 2 秒／連按</td><td>短按＝按一下就放；按住＝一直壓著不放</td></tr>
+<tr><td>七段顯示器</td><td>七段第1位 ~ 第4位</td><td><b>從左到右</b> 1、2、3、4。第4位＝最右邊</td></tr>
+<tr><td>七段的段</td><td>a b c d e f g、dp（小數點）</td><td>見下圖。例：「第4位的 dp 亮」</td></tr>
+<tr><td>七段排版</td><td>靠右不補0／補0／左兩位、右兩位／全暗</td><td>靠右不補0：7 顯示成 ___7；補0：0007</td></tr>
+<tr><td>紅色 LED（4 顆）</td><td>LED1 ~ LED4</td><td><b>從左到右</b> 1、2、3、4。例：「從 LED1 開始熄」＝從最左邊熄</td></tr>
+<tr><td>RGB LED</td><td>RGB 燈 紅／綠／藍</td><td>板子上的三色燈</td></tr>
+<tr><td>蜂鳴器</td><td>蜂鳴器 ___ Hz 響 ___ 秒（或 ms）</td><td>例：蜂鳴器 1000 Hz 響 0.2 秒</td></tr>
+<tr><td>LCD</td><td>LCD</td><td>128×64 黑白螢幕，見下面的 LCD 指令表</td></tr>
+<tr><td>時間</td><td>每 0.5 秒／過 3 秒後／亮 0.6 秒暗 0.2 秒</td><td>盡量給數字，用手機碼表量</td></tr>
+</table>
+
+<p style="margin-top:14px"><b>七段顯示器各段名稱</b>（每一位都一樣；低電位點亮）：</p>
+<svg viewBox="0 0 360 230" width="360" height="230" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft JhengHei, sans-serif" font-size="15">
+ <g stroke="#c00" stroke-width="9" stroke-linecap="round">
+  <line x1="120" y1="30" x2="200" y2="30"/>
+  <line x1="210" y1="40" x2="210" y2="100"/>
+  <line x1="210" y1="120" x2="210" y2="180"/>
+  <line x1="120" y1="190" x2="200" y2="190"/>
+  <line x1="110" y1="120" x2="110" y2="180"/>
+  <line x1="110" y1="40" x2="110" y2="100"/>
+  <line x1="120" y1="110" x2="200" y2="110"/>
+ </g>
+ <circle cx="232" cy="192" r="6" fill="#c00"/>
+ <text x="140" y="20">a（PE3）</text>
+ <text x="222" y="75">b（PE4）</text>
+ <text x="222" y="155">c（PE0）</text>
+ <text x="140" y="217">d（PE5）</text>
+ <text x="20" y="155">e（PE6）</text>
+ <text x="20" y="75">f（PE2）</text>
+ <text x="134" y="102">g（PE7）</text>
+ <text x="244" y="200">dp（PE1）</text>
+</svg>
+<p>目前函式庫可以：顯示 0~9 數字、靠右／補0、每位單獨設定、小數點 dp。<b>單獨點亮某一段（例如只亮 a 段、顯示字母 E）還不支援</b>，題目有要求的話先跟我說。</p>
+</div>
+
+<h2>2.6 LCD 指令表（跟 AI 描述畫面的講法）</h2>
+<div class="card">
+<p>LCD 是 128×64：x 從左到右 0~127，y 從上到下 0~63。文字一行 16 點高，所以有 <b>Line 0~3</b> 四行（Line 0 在最上面），每行最多 16 個字。</p>
+<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%">
+<tr style="background:#e8f4ec"><th>你想要的效果</th><th>你這樣講（範例）</th></tr>
+<tr><td>某一行顯示文字</td><td>LCD Line 1 顯示 "Game Over"（靠左）</td></tr>
+<tr><td>靠右／置中</td><td>LCD Line 0 靠右顯示 "Lv1"；Line 2 置中顯示 "Ready"</td></tr>
+<tr><td>文字跟著數值變</td><td>LCD Line 3 顯示 "Score: 分數"，分數變就跟著變</td></tr>
+<tr><td>指定位置的文字</td><td>LCD 在 (x=40, y=24) 顯示 "HP"</td></tr>
+<tr><td>小字</td><td>用小字（3×5）在 (0,0) 顯示 "TIME"</td></tr>
+<tr><td>反白字</td><td>Line 1 反白顯示 "PAUSE"（黑底白字）</td></tr>
+<tr><td>清掉某一行／整個畫面</td><td>按 S 後清掉標題，畫面只剩遊戲</td></tr>
+<tr><td>跑馬燈</td><td>Line 3 由右往左跑馬燈顯示 "Hello"，每 50 ms 移 1 點，跑完從右邊重新進來</td></tr>
+<tr><td>閃爍</td><td>Line 1 的 "READY" 亮 0.5 秒、暗 0.5 秒一直閃</td></tr>
+<tr><td>圖片</td><td>小火龍圖片（charmander）左上角放在 (48,24)</td></tr>
+<tr><td>圖片移動</td><td>圖片每 100 ms 往右 2 點，碰到右邊界往回走，不能超出畫面</td></tr>
+<tr><td>圖片重疊</td><td>兩張圖重疊時兩張都要看得到（透明）／後畫的蓋掉前面（不透明）</td></tr>
+<tr><td>方塊、框、線、圓</td><td>8×8 實心方塊在 (x,y)；空心框；從 (0,59) 到 (127,59) 畫一條線；圓心 (64,32) 半徑 10 的圓</td></tr>
+<tr><td>格子</td><td>畫 3×3 九宮格，每格 16×16，左上角在 (40,8)</td></tr>
+<tr><td>殘影</td><td>移動後舊位置不能留下痕跡（我們的函式庫每次都重畫，正常不會有）</td></tr>
+</table>
+<p><b>講錯誤時</b>也用一樣的名稱：「LCD Line 3 的分數被切掉一半」、「七段第4位應該亮 dp」、「LED1 應該先熄」、「按鍵5 沒反應，PB15 才有反應」。</p>
+</div>
+
+<h2>3. 看到錯誤時怎麼講（最重要）</h2>
+<div class="card">
+<p class="big">句型：「我<u>做了什麼</u>之後，<u>看到什麼</u>，但應該要<u>怎樣</u>。」</p>
+<p class="good">好的說法（AI 改得動）：</p>
+<ul>
+<li>按 5 開始之後，球往右上飛，碰到右邊的牆直接穿出去不見了，應該要反彈回來。</li>
+<li>角色往左走的時候，原本的位置留下一條黑色的痕跡，應該只看得到角色本身。</li>
+<li>七段一開始顯示 0000，應該要顯示 30，而且前面空白不要有 0。</li>
+<li>按一下 4，角色往左跑了好幾格，應該一次只走一格。</li>
+<li>血量變成 0 的時候畫面還在動，應該要停住並顯示 GAME OVER。</li>
+<li>跑馬燈是從左往右跑，應該是從右邊進來往左跑。</li>
+<li>兩隻角色重疊的地方變成白色的，應該兩隻都看得到（黑點疊在一起）。</li>
+</ul>
+<p class="bad">不好的說法（AI 只能亂猜）：</p>
+<ul>
+<li>「怪怪的」「不對」「壞掉了」：沒有說哪裡不對。</li>
+<li>「全部重寫」：會把已經做好的項目弄壞。要重來這一項請用 <code>r</code>。</li>
+<li>一次講五個問題：<b>一次只講一個</b>，修好再講下一個。</li>
+</ul>
+<p><b>位置描述的小技巧：</b>LCD 是寬 128、高 64。可以講「左上角」「正中間」「右邊大概四分之一的地方」「大概往下偏一行字」。不用講精確座標。</p>
+<p><b>速度的小技巧：</b>用手機碼表數，例如「目前 10 秒走完，題目要 4 秒」。</p>
+</div>
+
+<h2>4. 常見問題快捷號碼（RC1 新增）</h2>
+<div class="card">
+<p>直接打一個數字，接著會問你「補充說明」。可以直接按 Enter，最好再補一句白話。</p>
+<pre>1 畫面完全沒變/沒反應        6 位置不對/跑出畫面/方向相反
+2 有殘影、舊圖沒消失          7 數字或七段顯示不對
+3 閃爍、畫面破掉              8 碰撞/判定/計分不對
+4 速度太快或太慢              9 結束或重來的狀態不對
+5 按鍵沒反應或按一次動很多次</pre>
+<p>例：打 <code>4</code>，補充輸入「球大概 1 秒就飛過去了，題目要 3 秒」。</p>
+</div>
+
+<h2>5. 卡住時怎麼辦（停損規則）</h2>
+<div class="card">
+<ol>
+<li>同一個問題講了 <b>2 次</b>還沒好：換一個說法，講得更具體，例如補上「應該在什麼時候發生」。</li>
+<li>講了 <b>3 次</b>還沒好，或者越改越壞：打 <code>u</code> 回到上一版，再打 <code>r</code> 讓這一項整個重做。</li>
+<li>修第 k 項的時候<b>把前面的項目改壞了</b>：打 <code>b</code> 回到最後驗收通過的版本，按 Enter 繼續第 k 項，再描述一次問題，並加一句「第 1 到 k-1 項目前都是對的，不要動它們」。</li>
+<li>同一項花了超過 <b>20 分鐘</b>：先找助教 Demo 已經做好的部分，把分數拿到手，再回來繼續修。<b>不要跳過去做下一項</b>，因為後面的項目建立在這一項上。真的修不好的話，就請 AI 先做一個「最簡單、能動的版本」，例如「先不要動畫，角色直接出現在正確位置就好」，讓後面的項目有東西可以接上。</li>
+<li>Keil 編譯失敗、AI 也修不好：把 Keil 下方紅字的<b>第一行</b>整行複製貼給 AI。</li>
+<li>AI 整個當掉、沒有回應：關掉 bat 視窗再開。若中斷在編譯中，可從本次 <code>answers</code> 資料夾找 <code>verified_項次.c</code> 或 <code>step項次_ok.c</code>，複製回 <code>Keil\answer.c</code> 後重編。</li>
+</ol>
+</div>
+
+<h2>6. 時間策略（15:00–20:00）</h2>
+<div class="card">
+<ul>
+<li><b>每完成一項就找助教 Demo 一次</b>（如果助教允許分項 Demo），把分數先拿到手。</li>
+<li>18:00 前：照題目順序一項一項做。<b>第 1、2 項最重要</b>，它們是整個遊戲的地基。多花一點時間確認它們完全正確，比急著往後做划算。</li>
+<li>18:00–20:00（打 8 折）：繼續補還沒完成的項目。8 折也比 0 分好很多。</li>
+<li>試算：18:00 前拿 60 分，剩下 40 分在 20:00 前做完 → 60 + 40×0.8 = <b>92 分</b>。</li>
+</ul>
+</div>
+
+<h2>7. 助教問「中斷在哪裡？」</h2>
+<div class="card">
+<p>這張卡的完整版在《考場手冊》（含真實檔名和行號）。簡單回答：</p>
+<p>「Timer0 每 1 毫秒進一次中斷（TMR0_IRQHandler，在 Common\lab_support.c），中斷裡更新毫秒計數並掃描七段；主迴圈 exam_poll 讀時鐘後更新遊戲和 LCD。LCD 先畫在 buffer，只把有變的部分送出去。PB15 用外部中斷 EINT1。」</p>
+</div>
+</body></html>

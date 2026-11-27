@@ -1,0 +1,20 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "19:27:58"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": true, "msg": "", "min": 13.6}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": false, "msg": "音符要每 800 ms 產生一個，16×4 實心、從 y=8 出現，難度 3 時每 30 ms 往下 1 格（第一個音符 None、0.6 秒掉 None 格）；音符的軌道要用 rand()%7 隨機（0 條不同軌道）；掉落速度要依難度：每 (60-10×難度) ms 往下 1 格，難度 5 是每 10 ms（0.3 秒掉 None 格，應約 30）", "min": 20.3}
+{"event": "feedback", "item": 2, "round": 1, "stage": "P2", "pass": false, "msg": "音符要每 800 ms 產生一個，16×4 實心、從 y=8 出現，難度 3 時每 30 ms 往下 1 格（第一個音符 None、0.6 秒掉 None 格）；音符的軌道要用 rand()%7 隨機（0 條不同軌道）；掉落速度要依難度：每 (60-10×難度) ms 往下 1 格，難度 5 是每 10 ms（0.3 秒掉 None 格，應約 30）", "min": 37.6}
+{"event": "feedback", "item": 2, "round": 2, "stage": "P2", "pass": false, "msg": "音符要每 800 ms 產生一個，16×4 實心、從 y=8 出現，難度 3 時每 30 ms 往下 1 格（第一個音符 None、0.6 秒掉 None 格）；音符的軌道要用 rand()%7 隨機（0 條不同軌道）；掉落速度要依難度：每 (60-10×難度) ms 往下 1 格，難度 5 是每 10 ms（0.3 秒掉 None 格，應約 30）", "min": 51.5}
+{"event": "feedback", "item": 2, "round": 3, "stage": "P2", "pass": false, "msg": "音符要每 800 ms 產生一個，16×4 實心、從 y=8 出現，難度 3 時每 30 ms 往下 1 格（第一個音符 None、0.6 秒掉 None 格）；音符的軌道要用 rand()%7 隨機（0 條不同軌道）；掉落速度要依難度：每 (60-10×難度) ms 往下 1 格，難度 5 是每 10 ms（0.3 秒掉 None 格，應約 30）", "min": 68.7}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": false, "msg": "音符底部（y+3）在 52～60 時按對應的鍵，音符要消失、分數 +10（[]）；打中後左上的 \"Combo:\" 數字要 +1", "min": 74.8}
+{"event": "rollback", "item": 3, "round": 1, "stage": "P3", "pass": false, "msg": "b", "min": 89.4}
+{"event": "rollback", "item": 1, "round": 1, "stage": "P1", "pass": false, "msg": "b", "min": 89.6}
+{"event": "feedback", "item": 1, "round": 2, "stage": "P1", "pass": false, "msg": "前面已經做好的功能壞了：音符底部（y+3）在 52～60 時按對應的鍵，音符要消失、分數 +10（[]）、打中後左上的 \"Combo:\" 數字要 +1", "min": 89.8}
+{"event": "feedback", "item": 1, "round": 3, "stage": "P1", "pass": false, "msg": "前面已經做好的功能壞了：音符底部（y+3）在 52～60 時按對應的鍵，音符要消失、分數 +10（[(6, 52, 0, 0)]）、打中後左上的 \"Combo:\" 數字要 +1", "min": 96.4}
+{"event": "feedback", "item": 2, "round": 4, "stage": "P2", "pass": false, "msg": "音符的軌道要用 rand()%7 隨機（2 條不同軌道）；另外前面已經做好的功能壞了：音符底部（y+3）在 52～60 時按對應的鍵，音符要消失、分數 +10（[(6, 52, 0, 0)]）、打中後左上的 \"Combo:\" 數字要 +1", "min": 101.6}
+{"event": "feedback", "item": 3, "round": 2, "stage": "P3", "pass": true, "msg": "", "min": 108.1}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": true, "msg": "", "min": 113.5}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": true, "msg": "", "min": 118.0}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": false, "msg": "結算畫面按 9 要回到開機畫面", "min": 122.7}
+{"event": "rollback", "item": 6, "round": 1, "stage": "P6", "pass": false, "msg": "b", "min": 138.0}
+{"event": "feedback", "item": 5, "round": 1, "stage": "P5", "pass": true, "msg": "", "min": 138.2}
+{"event": "feedback", "item": 6, "round": 2, "stage": "P6", "pass": false, "msg": "結算畫面按 9 要回到開機畫面", "min": 145.3}
+{"event": "end", "min": 150.1}

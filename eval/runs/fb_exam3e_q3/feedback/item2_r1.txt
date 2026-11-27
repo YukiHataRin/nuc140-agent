@@ -1,0 +1,1 @@
+遊戲畫面 y=56 要有地面線，恐龍 8×8 在 (10,48)（地面 0 點、恐龍 y=None）；按 5 開始遊戲的同一次按鍵不能也讓恐龍跳：app_key 用 if (state == 開機) {...} else if (state == 遊戲中) {...}，不要寫成兩個獨立的 if；開始遊戲（start_game）裡也不要呼叫 body_jump，body_jump 是「立刻跳」，只在按 5 跳躍時呼叫（開始後 0.1 秒恐龍 y=None）；恐龍要畫實心方塊 fill_rect(10, y, 8, 8, 1)，不是 draw_rect 外框（None 點，實心應該 64 點）；障礙物 6×8 在 y=48，從 x=128 往左，Easy 每 20 ms 走 1 格（Easy 400ms 走 None 格）

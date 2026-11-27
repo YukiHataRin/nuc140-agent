@@ -1,0 +1,1 @@
+收到 PAUSE（大小寫都要）要暫停：game_pause(1)、(44,16) 顯示 "PAUSE"、障礙物停住（2→122、0 點）。收指令：char w[16]; int a[4]; int n = uart_read_cmd(w, 16, a, 4); if (n >= 0) { if (str_is(w, "PAUSE")) ... }，注意 PAUSE 沒有數字 n = 0，寫 n > 0 會收不到；收到 BEST 要回傳 "BEST 最高分\n"（['S3\n']）

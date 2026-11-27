@@ -1,0 +1,1 @@
+Combo 到 10 要進入 Fever：rgb_led(0,1,0) 綠燈亮、(98,0) 小字 "FEVER"（打中 0 次）；Fever 中打中分數要 2 倍（一般 +20）（None）

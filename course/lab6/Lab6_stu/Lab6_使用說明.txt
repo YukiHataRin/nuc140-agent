@@ -1,0 +1,20 @@
+Lab 6 - Nu-LB-NUC140 (from provided Lab6_stu.zip)
+
+OPEN: Lab6_stu/sample_project/KEIL/Nu-LB-NUC140.uvproj
+Build: Project > Rebuild all target files
+Flash: Flash > Download (only after successful rebuild)
+
+Updated:
+  sample_project/main.c            <-- completes teacher's original starter, keeps green1/2/3, red1
+  sample_project/KEIL/MCU_init.h   <-- adds Timer1 clock for buzzer
+Unchanged: vendor Library, Keil project source-file references, GPIO_ExtInt, TMR_LED
+
+Behavior:
+  GREEN 9..1 seconds; walk animation using green1/2/3, LED green.
+  RED 5..1 seconds; still image red1, LED red.
+  PB15/EINT1 pressed -> start fresh RED 5 seconds and 150ms beep.
+  Rightmost seven-segment digit displays remaining seconds (1..9).
+
+Important: This is written against the supplied teacher BSP and was not flashed
+or confirmed by the actual Keil ARMCC 5 compiler/real Nu-LB-NUC140 board.
+If the Build Output shows errors, share the exact error lines.

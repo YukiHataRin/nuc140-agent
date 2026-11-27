@@ -1,0 +1,2 @@
+*.bat -text
+"course/第二次上機考/第二次上機考2026.pptx" filter=lfs diff=lfs merge=lfs -text

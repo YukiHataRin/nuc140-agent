@@ -1,0 +1,84 @@
+## exam2_A_r1
+PASS P1/P2 開戰後 LED=1110
+PASS P2 血條 128 點
+PASS P2 每秒 20 格（1 秒 22 px）
+PASS P2 按 5 停止
+PASS P3 子彈打中血條 -3（125）
+FAIL P4 預告出現（None）
+FAIL P5 預告約 3 秒後時停（None）
+FAIL P5 等 1.5 秒後塗黑（None）
+FAIL P5 之後自動恢復（不卡死）
+FAIL 恢復後還能移動
+## exam2_C_r1
+PASS P1/P2 開戰後 LED=1110
+PASS P2 血條 128 點
+PASS P2 每秒 20 格（1 秒 22 px）
+PASS P2 按 5 停止
+PASS P3 子彈打中血條 -3（125）
+FAIL P4 預告出現（None）
+FAIL P5 預告約 3 秒後時停（None）
+PASS P5 時停中七段不變（停 1500 ms）
+FAIL P5 等 1.5 秒後塗黑（None）
+PASS P5 之後自動恢復（不卡死）
+PASS 恢復後還能移動
+## exam2_B_r1
+PASS P1/P2 開戰後 LED=1110
+PASS P2 血條 128 點
+PASS P2 每秒 20 格（1 秒 21 px）
+PASS P2 按 5 停止
+PASS P3 子彈打中血條 -3（125）
+PASS P4 預告出現（4110）
+PASS P4 預告期間七段照常計時
+PASS P5 預告約 3 秒後時停（2750）
+PASS P5 時停中七段不變（停 2500 ms）
+PASS P5 等 1.5 秒後塗黑（1500）
+PASS P5 之後自動恢復（不卡死）
+PASS 恢復後還能移動
+## exam2_A_r2
+PASS P1/P2 開戰後 LED=1110
+PASS P2 血條 128 點
+FAIL P2 每秒 20 格（1 秒 0 px）
+PASS P2 按 5 停止
+FAIL P3 子彈打中血條 -3（0）
+FAIL P4 預告出現（None）
+FAIL P5 預告約 3 秒後時停（None）
+FAIL P5 等 1.5 秒後塗黑（None）
+FAIL P5 之後自動恢復（不卡死）
+FAIL 恢復後還能移動
+## exam2_B_r2
+PASS P1/P2 開戰後 LED=1110
+PASS P2 血條 128 點
+PASS P2 每秒 20 格（1 秒 21 px）
+PASS P2 按 5 停止
+PASS P3 子彈打中血條 -3（125）
+PASS P4 預告出現（4110）
+PASS P4 預告期間七段照常計時
+PASS P5 預告約 3 秒後時停（2750）
+PASS P5 時停中七段不變（停 2000 ms）
+PASS P5 等 1.5 秒後塗黑（1500）
+PASS P5 之後自動恢復（不卡死）
+PASS 恢復後還能移動
+## exam2_C_r2
+PASS P1/P2 開戰後 LED=1110
+PASS P2 血條 128 點
+PASS P2 每秒 20 格（1 秒 22 px）
+PASS P2 按 5 停止
+PASS P3 子彈打中血條 -3（125）
+PASS P4 預告出現（5860）
+PASS P4 預告期間七段照常計時
+PASS P5 預告約 3 秒後時停（3000）
+PASS P5 時停中七段不變（停 1500 ms）
+FAIL P5 等 1.5 秒後塗黑（None）
+PASS P5 之後自動恢復（不卡死）
+FAIL 恢復後還能移動
+## exam2_A_r3
+PASS P1/P2 開戰後 LED=1110
+FAIL P2 血條 128 點
+FAIL P2 每秒 20 格（1 秒 0 px）
+PASS P2 按 5 停止
+FAIL P3 子彈打中血條 -3（20）
+PASS P4 預告出現（4110）
+FAIL P5 預告約 3 秒後時停（None）
+FAIL P5 等 1.5 秒後塗黑（None）
+FAIL P5 之後自動恢復（不卡死）
+FAIL 恢復後還能移動

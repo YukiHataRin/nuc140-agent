@@ -1,0 +1,1 @@
+收：char rx[5]; while (uart_read_frame(rx, 4)) { ... }（有沒有換行都收得到）；ab_score(sec, rx, &a, &b); sprintf(t, "%s %dA%dB", rx, a, b); textlog_add(&hist, t);；app_draw 裡 textlog_draw(&hist, 0, 0, 3, 0)（沒換行 2659、有換行 9561）；歷史用 ExTextLog + textlog_draw(&hist, 0, 0, 3, 0)：只畫最新 3 筆、最新在最下面（第 0 行變成原本第 1 行 True、最新在第 2 行 True）

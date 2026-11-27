@@ -1,0 +1,16 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "00:52:00"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": false, "msg": "輸入用 digits_key(&in, k)：已經有的數字、滿 4 位都不會加入（digits_init 第三個參數 1 = 不可重複）（應 \"1234\"）", "min": 5.8}
+{"event": "feedback", "item": 1, "round": 1, "stage": "P1", "pass": false, "msg": "輸入用 digits_key(&in, k)：已經有的數字、滿 4 位都不會加入（digits_init 第三個參數 1 = 不可重複）（應 \"1234\"）", "min": 7.8}
+{"event": "feedback", "item": 1, "round": 2, "stage": "P1", "pass": false, "msg": "輸入用 digits_key(&in, k)：已經有的數字、滿 4 位都不會加入（digits_init 第三個參數 1 = 不可重複）（應 \"1234\"）", "min": 9.8}
+{"event": "feedback", "item": 1, "round": 3, "stage": "P1", "pass": false, "msg": "輸入用 digits_key(&in, k)：已經有的數字、滿 4 位都不會加入（digits_init 第三個參數 1 = 不可重複）（應 \"1234\"）", "min": 11.5}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": true, "msg": "", "min": 13.5}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": false, "msg": "收：char rx[5]; while (uart_read_frame(rx, 4)) { ... }（有沒有換行都收得到）；ab_score(sec, rx, &a, &b); sprintf(t, \"%s %dA%dB\", rx, a, b); textlog_add(&hist, t);；app_draw 裡 textlog_draw(&hist, 0, 0, 3, 0)（沒換行 2659、有換行 9561）；歷史用 ExTextLog + textlog_draw(&hist, 0, 0, 3, 0)：只畫最新 3 筆、最新在最下面（第 0 行變成原本第 1 行 True、最新在第 2 行 True）", "min": 19.2}
+{"event": "feedback", "item": 3, "round": 1, "stage": "P3", "pass": false, "msg": "收：char rx[5]; while (uart_read_frame(rx, 4)) { ... }（有沒有換行都收得到）；ab_score(sec, rx, &a, &b); sprintf(t, \"%s %dA%dB\", rx, a, b); textlog_add(&hist, t);；app_draw 裡 textlog_draw(&hist, 0, 0, 3, 0)（沒換行 2659、有換行 9561）；歷史用 ExTextLog + textlog_draw(&hist, 0, 0, 3, 0)：只畫最新 3 筆、最新在最下面（第 0 行變成原本第 1 行 True、最新在第 2 行 True）", "min": 25.1}
+{"event": "feedback", "item": 3, "round": 2, "stage": "P3", "pass": true, "msg": "", "min": 31.5}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": true, "msg": "", "min": 33.9}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": true, "msg": "", "min": 36.3}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": true, "msg": "", "min": 38.8}
+{"event": "feedback", "item": 7, "round": 0, "stage": "EX", "pass": true, "msg": "", "min": 41.3}
+{"event": "end", "min": 41.4}
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "01:33:30"}
+{"event": "end", "min": 0.1}

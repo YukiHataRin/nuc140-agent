@@ -1,0 +1,1 @@
+結算畫面：第 0 行大字 "Game Over"，5×7 小字 (0,24) "Score:n"、(0,40) "1st:"、(0,48) "2nd:"、(0,56) "3rd:"（）；結算七段停在這局分數、LED 全暗（）；結算按 9 回開機畫面，七段顯示新的最高分（___6）；最高分要存在 EEPROM：rank_insert 後 eeprom_save(0, top, sizeof top)，開機 eeprom_load（EEPROM，七段 ___0）

@@ -1,0 +1,1 @@
+﻿可用函式庫已有倒數、物件池、格子、once、cooldown、跑馬燈或陣列刪除工具時，直接使用對應工具。格子遊戲以 ExGrid 保存格子狀態，繪製時用 grid_px/grid_py 轉成像素座標。明確要求 Timer 硬體中斷時，使用 hwtimer_start、hwtimer_take 和 hwtimer_stop，由函式庫提供 Timer2 ISR。

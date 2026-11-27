@@ -1,0 +1,24 @@
+{"event": "start", "items": ["A1", "A2", "A3", "A4", "A5", "A6", "B1", "B2"], "t": "21:58:27"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "A1", "pass": false, "msg": "開機畫面第 1 行要印 \"Press any key\"、第 2 行 \"to start\"（y=16、y=32，靠左 8×16）（0、0 點）", "min": 14.4}
+{"event": "feedback", "item": 1, "round": 1, "stage": "A1", "pass": true, "msg": "", "min": 16.5}
+{"event": "feedback", "item": 2, "round": 0, "stage": "A2", "pass": false, "msg": "按任意鍵後要畫兩個 16×8 實心擋板：上 (56,0)、下 (56,56)（上 None、下 None）；倒數期間轉 VR1 或 UART 收到資料，擋板都要留在 x=56 不動（下 None、上 None）", "min": 21.9}
+{"event": "feedback", "item": 2, "round": 1, "stage": "A2", "pass": true, "msg": "", "min": 24.8}
+{"event": "feedback", "item": 3, "round": 0, "stage": "A3", "pass": true, "msg": "", "min": 34.3}
+{"event": "feedback", "item": 4, "round": 0, "stage": "A4", "pass": true, "msg": "", "min": 37.8}
+{"event": "feedback", "item": 5, "round": 0, "stage": "A5", "pass": false, "msg": "球碰到下擋板要往上反彈（推回 y=48、dy 反向），不能穿過擋板（反彈 1 次、最低 y=48）；球碰到左右牆（x≤0 或 x≥120）要反彈，不能跑出畫面（x 範圍 0～59、轉向 0 次）", "min": 42.3}
+{"event": "feedback", "item": 5, "round": 1, "stage": "A5", "pass": false, "msg": "球碰到下擋板要往上反彈（推回 y=48、dy 反向），不能穿過擋板（反彈 0 次、最低 y=48）；球碰到左右牆（x≤0 或 x≥120）要反彈，不能跑出畫面（x 範圍 0～59、轉向 0 次）", "min": 47.3}
+{"event": "feedback", "item": 5, "round": 2, "stage": "A5", "pass": false, "msg": "球碰到下擋板要往上反彈（推回 y=48、dy 反向），不能穿過擋板（反彈 0 次、最低 y=48）；球碰到左右牆（x≤0 或 x≥120）要反彈，不能跑出畫面（x 範圍 0～59、轉向 0 次）", "min": 51.9}
+{"event": "feedback", "item": 5, "round": 3, "stage": "A5", "pass": false, "msg": "球碰到下擋板要往上反彈（推回 y=48、dy 反向），不能穿過擋板（反彈 0 次、最低 y=48）；球碰到左右牆（x≤0 或 x≥120）要反彈，不能跑出畫面（x 範圍 0～59、轉向 0 次）", "min": 59.7}
+{"event": "feedback", "item": 6, "round": 0, "stage": "A6", "pass": false, "msg": "球碰到下邊（y≥56）下方玩家要 -1，七段右兩位顯示（例 \"00-1\"）（七段右兩位出現負分：False）", "min": 65.8}
+{"event": "feedback", "item": 6, "round": 1, "stage": "A6", "pass": false, "msg": "球碰到上邊（y≤0）上方玩家要 -1，七段左兩位顯示（例 \"-100\"）（七段左兩位出現負分：False）；球碰到下邊（y≥56）下方玩家要 -1，七段右兩位顯示（例 \"00-1\"）（七段右兩位出現負分：False）", "min": 70.4}
+{"event": "feedback", "item": 6, "round": 2, "stage": "A6", "pass": false, "msg": "球碰到下邊（y≥56）下方玩家要 -1，七段右兩位顯示（例 \"00-1\"）（七段右兩位出現負分：False）", "min": 76.1}
+{"event": "feedback", "item": 6, "round": 3, "stage": "A6", "pass": false, "msg": "球碰到下邊（y≥56）下方玩家要 -1，七段右兩位顯示（例 \"00-1\"）（七段右兩位出現負分：False）", "min": 87.5}
+{"event": "feedback", "item": 7, "round": 0, "stage": "B1", "pass": true, "msg": "", "min": 94.4}
+{"event": "feedback", "item": 8, "round": 0, "stage": "B2", "pass": false, "msg": "撞到擋板要 pwm_beep(459, 96)（1 次，長度 [None]）；撞到左右牆要 pwm_beep(226, 16)（0 次，長度 []）；碰到上下邊（扣分）要 pwm_beep(490, 257)（351 次，長度 [640, 20, 20]）；播音效時遊戲不能卡住，球要照常移動", "min": 102.3}
+{"event": "feedback", "item": 8, "round": 1, "stage": "B2", "pass": false, "msg": "撞到擋板要 pwm_beep(459, 96)（1 次，長度 [None]）；撞到左右牆要 pwm_beep(226, 16)（0 次，長度 []）；碰到上下邊（扣分）要 pwm_beep(490, 257)（351 次，長度 [640, 20, 20]）；播音效時遊戲不能卡住，球要照常移動", "min": 116.9}
+{"event": "rollback", "item": 8, "round": 2, "stage": "B2", "pass": false, "msg": "b", "min": 135.1}
+{"event": "feedback", "item": 7, "round": 1, "stage": "B1", "pass": true, "msg": "", "min": 135.2}
+{"event": "feedback", "item": 8, "round": 3, "stage": "B2", "pass": false, "msg": "撞到擋板要 pwm_beep(459, 96)（1 次，長度 [None]）；撞到左右牆要 pwm_beep(226, 16)（0 次，長度 []）；碰到上下邊（扣分）要 pwm_beep(490, 257)（351 次，長度 [640, 20, 20]）；播音效時遊戲不能卡住，球要照常移動", "min": 139.8}
+{"event": "end", "min": 139.9}
+{"event": "start", "items": ["A1", "A2", "A3", "A4", "A5", "A6", "B1", "B2"], "t": "00:18:32"}
+{"event": "end", "min": 0.1}

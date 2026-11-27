@@ -1,0 +1,12 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "04:15:12"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": true, "msg": "", "min": 5.6}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": false, "msg": "七段要從 60 開始，每 1000 ms 減 1（____ → ____）；第 0 行要顯示 \"Dial:nn\"，nn = vr_map(0,99) 補 0 兩位數，每次畫面更新都重讀 VR1；第 1 行要顯示 \"Code:-- -- --\"（解開的那組換成數字），LED 一開始 0000", "min": 12.3}
+{"event": "feedback", "item": 2, "round": 1, "stage": "P2", "pass": true, "msg": "", "min": 14.9}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": true, "msg": "", "min": 17.6}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": true, "msg": "", "min": 20.2}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": true, "msg": "", "min": 22.8}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": true, "msg": "", "min": 25.4}
+{"event": "feedback", "item": 7, "round": 0, "stage": "EX", "pass": true, "msg": "", "min": 28.0}
+{"event": "end", "min": 28.1}
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "04:43:28"}
+{"event": "end", "min": 0.1}

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>先看這個：工具索引</title>
+<style>
+body{font-family:"Microsoft JhengHei",sans-serif;max-width:880px;margin:20px auto;padding:0 16px;line-height:1.7;color:#222}
+h1{font-size:26px}h2{font-size:20px;border-left:6px solid #2a6;padding-left:8px;margin-top:26px}
+.c{border:1px solid #ccc;border-radius:8px;padding:8px 14px;margin:8px 0;background:#fafafa}
+.main{background:#eefaf0;border-color:#5b5}.grey{background:#f3f3f3;color:#666}
+b.n{display:inline-block;min-width:26px;color:#063}code{background:#eee;padding:1px 4px;border-radius:3px}
+a{font-weight:bold}
+</style></head><body>
+<h1>先看這個：考場只要用這幾個</h1>
+<p>資料夾裡東西很多，但<b>考試主線只用綠色框的 9 樣</b>。其他都是「出問題才開」或「不用管」。</p>
+
+<h2>一、考試主線（照順序）</h2>
+<div class="c main">
+<b class="n">1</b><code>00_複製到桌面.bat</code>：雙擊，把整個資料夾複製到桌面。<b>之後都用桌面那份</b>。<br>
+<b class="n">2</b><code>環境檢查.bat</code>：確認模型、Keil 都正常（看到 OK 再往下）。<br>
+<b class="n">3</b><code>05_題目轉文字.bat</code>：把助教的 PPTX（或 PDF 複製出來的 txt）拖上去 → 產生 <code>題目.txt</code> 並用記事本打開。<br>
+<b class="n">4</b><code>題目圖片\</code>：把助教給的 .bmp 全部放進去。<br>
+<b class="n">5</b><a href="LCD版面工具.html">LCD版面工具.html</a>：畫每個畫面，產生說明貼到題目.txt 的「補充：」下面。<br>
+<b class="n">6</b><a href="題目txt攻略.html">題目txt攻略.html</a>：寫題目.txt 時開著對照（格式、怎麼稱呼七段/LCD/LED、送出前檢查）。<br>
+<b class="n">7</b><code>開啟Keil專案.bat</code>：開 Keil（target 選 Answer）。<br>
+<b class="n">8</b><code>04_AI寫程式.bat</code>：開始讓 AI 寫。問「Start item」直接 Enter。<br>
+<b class="n">9</b>每一項：Keil 按 F7 → F8 → 板子 RESET → 測試 → 回黑窗回饋。回饋寫法看 <a href="SOP_考場操作手冊.html">SOP</a> 開頭紅框。
+</div>
+
+<h2>二、出問題時開哪個</h2>
+<div class="c"><b>任何狀況不知道怎麼辦</b> → <a href="考場風險預想.html">考場風險預想.html</a>（當機接續、改壞、卡住、時間停損都在這）</div>
+<div class="c"><b>回饋不知道怎麼寫、各部分怎麼稱呼</b> → <a href="題目txt攻略.html#talk">題目txt攻略 第八、九段</a>、<a href="對話手冊.html">對話手冊.html</a></div>
+<div class="c"><b>完整流程、指令表（r、u、b、ok N、e）</b> → <a href="SOP_考場操作手冊.html">SOP_考場操作手冊.html</a></div>
+<div class="c"><b>當機／電腦重開</b> → 重新複製到桌面，把 USB 的 <code>NUC140_考場備份</code> 裡最後的 verified_k.c 複製成 <code>Keil\answer.c</code>，開 04，Start item 打 k+1。</div>
+<div class="c"><b>BMP 預覽方向或顏色錯</b> → 小畫家反轉色彩／翻轉／另存單色點陣圖，再重開 04。</div>
+<div class="c"><b>助教給的是 C 陣列不是 BMP</b> → <a href="aPlus_LCD點陣編輯器.html">aPlus_LCD點陣編輯器.html</a>：匯入陣列看尺寸和圖案，再把陣列和寬高寫進「補充」。</div>
+<div class="c"><b>想量畫面上某個位置的座標</b> → LCD版面工具（滑鼠位置會顯示座標）；舊的 <a href="Bitmap工具.html">Bitmap工具.html</a> 也能當尺。</div>
+<div class="c"><b>04 完全開不起來（最後手段）</b> → <code>02_Run_Backup.bat</code> 開備用模型，再開 <a href="備用_網頁對話.html">備用_網頁對話.html</a> 手動問（04 接不上 02 開的模型）。</div>
+<div class="c"><b>想看範例題目.txt 怎麼寫</b> → <code>參考資料\模擬考\模擬二\題目_參考答案.txt</code>、<code>參考資料\題目txt範例\</code></div>
+
+<h2>三、不用管的東西（為什麼會有）</h2>
+<div class="c grey">
+<b>系統本體，不要動</b>：<code>ai\</code>（AI 流程程式）、<code>bin\</code>（模型伺服器）、<code>models\</code>（模型檔 12 GB）、<code>Keil\</code>（Keil 專案與函式庫）。<br>
+<b>備用_*.txt</b>：給「備用_網頁對話」用的提示文字，只有走最後手段才用得到。<br>
+<b>測試題_*.txt</b>：開考前測系統能不能跑的小題目；考試不用。<br>
+<b>01_Run_Primary.bat、03_Ask.bat、run_model.bat</b>：舊版流程，現在都由 04 取代。<br>
+<b>暫停AI.bat、製作USB考場包.bat</b>：在家裡用的工具，考場不要按。<br>
+<b>考場手冊.html、00_開始.md</b>：舊版說明，已被 SOP 取代。<br>
+<b>TA範例_C結構LCD物件\</b>：助教範例程式，AI 參考用。<br>
+<b>參考資料\</b>：模擬題 PDF、BMP 和題目.txt 範例，等 AI 跑的時候可以看。<br>
+<b>00_考場步驟.html</b>：舊的入口頁，內容和這頁重疊，看這頁就好。
+</div>
+</body></html>

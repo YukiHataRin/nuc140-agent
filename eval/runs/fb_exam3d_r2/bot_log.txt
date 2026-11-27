@@ -1,0 +1,13 @@
+{"event": "start", "items": ["A1", "A2", "A3", "A4", "A5", "A6", "B1", "B2"], "t": "02:43:45"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "A1", "pass": true, "msg": "", "min": 11.2}
+{"event": "feedback", "item": 2, "round": 0, "stage": "A2", "pass": false, "msg": "按任意鍵後要畫兩個 16×8 實心擋板：上 (56,0)、下 (56,56)（上 None、下 None）；倒數期間轉 VR1 或 UART 收到資料，擋板都要留在 x=56 不動（下 None、上 None）", "min": 22.0}
+{"event": "feedback", "item": 2, "round": 1, "stage": "A2", "pass": false, "msg": "按任意鍵後要畫兩個 16×8 實心擋板：上 (56,0)、下 (56,56)（上 None、下 None）；倒數期間轉 VR1 或 UART 收到資料，擋板都要留在 x=56 不動（下 None、上 None）", "min": 26.5}
+{"event": "feedback", "item": 2, "round": 2, "stage": "A2", "pass": true, "msg": "", "min": 36.3}
+{"event": "feedback", "item": 3, "round": 0, "stage": "A3", "pass": true, "msg": "", "min": 44.6}
+{"event": "feedback", "item": 4, "round": 0, "stage": "A4", "pass": true, "msg": "", "min": 51.6}
+{"event": "feedback", "item": 5, "round": 0, "stage": "A5", "pass": true, "msg": "", "min": 69.3}
+{"event": "feedback", "item": 6, "round": 0, "stage": "A6", "pass": true, "msg": "", "min": 83.3}
+{"event": "feedback", "item": 7, "round": 0, "stage": "B1", "pass": false, "msg": "收到 UART 一行 \"B數字\" 時上方擋板 x = 112 - 數字，超出範圍夾在 0～112（112）；收到 UART 一行 \"B數字\" 時上方擋板 x = 112 - 數字，超出範圍夾在 0～112（112）；收到 UART 一行 \"B數字\" 時上方擋板 x = 112 - 數字，超出範圍夾在 0～112（112）；收到 UART 一行 \"B數字\" 時上方擋板 x = 112 - 數字，超出範圍夾在 0～112（112）", "min": 91.4}
+{"event": "feedback", "item": 7, "round": 1, "stage": "B1", "pass": true, "msg": "", "min": 97.5}
+{"event": "feedback", "item": 8, "round": 0, "stage": "B2", "pass": true, "msg": "", "min": 104.2}
+{"event": "end", "min": 104.3}

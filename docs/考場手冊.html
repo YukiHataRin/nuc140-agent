@@ -1,0 +1,231 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUC140 考場手冊</title>
+<style>
+:root { color-scheme: light; font: 17px/1.65 "Atkinson Hyperlegible Next", "Microsoft JhengHei", system-ui, sans-serif; color: #222825; background: #f4f5ef; }
+body { margin: 0; }
+main { max-width: 50rem; margin: auto; padding: 2.5rem 1.15rem 4rem; }
+h1, h2, h3 { line-height: 1.25; }
+h1 { font-size: clamp(1.85rem, 6vw, 2.7rem); margin: 0; }
+header p { color: #47544b; }
+label { display: block; font-weight: 700; }
+input { box-sizing: border-box; width: 100%; padding: .75rem; font: inherit; border: 1px solid #63766a; border-radius: .45rem; background: #fff; }
+#count { color: #47544b; margin: .45rem 0 1.6rem; min-height: 1.65em; }
+article { padding: 1.25rem 1.35rem; margin-bottom: 1rem; border: 1px solid #d4dad2; border-radius: .55rem; background: #fff; }
+article h2 { color: #163e2d; margin: 0 0 1rem; font-size: 1.4rem; }
+h3 { margin: 1rem 0 .2rem; font-size: 1rem; }
+p { margin: .25rem 0 .65rem; }
+.sample { position: relative; }
+pre { overflow: auto; margin: .3rem 0 1rem; padding: .8rem 4rem .8rem .85rem; border-radius: .4rem; background: #eef2ed; }
+code { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .9em; }
+.copy { position: absolute; top: .3rem; right: .3rem; border: 1px solid #526b5b; border-radius: .3rem; color: #173e2c; background: #fff; font: inherit; font-size: .8rem; padding: .24rem .42rem; cursor: pointer; }
+:focus-visible { outline: 3px solid #176246; outline-offset: 2px; }
+@media print { body, article { background: #fff; } article { break-inside: avoid; } .copy, .search { display: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>NUC140 考場手冊</h1>
+<p>以下片段以 v2 的 skeleton.c 為底。先選一張符合題意的卡片，依「怎麼改」貼到 answer.c，再用按鍵、LCD 或七段驗收。卡片內的鍵位和數字可依題目更換。</p>
+</header>
+<article id="no-ai">
+<h2>沒有 AI 時的作答流程</h2>
+<ol><li>開 Keil 工程選 Answer。先備份現有 answer.c，再把 Keil/v2/skeleton.c 複製成 Keil/answer.c，按 F7 確認基礎工程可編譯。</li><li>把題目拆成獨立配分，先做能單獨展示的項目。用設定區改按鍵、時間及尺寸。若原題用圖，先用 Bitmap 工具輸出 ExBitmap 到 Keil/assets。</li><li>用下方搜尋找到要用的片段。每加一項就編譯、燒錄、試按鍵。保留最後可用版本。若使用 ai/examples_next 內的完整範例，需先確認工程已切到 next；例如 exam.h 有宣告 hwtimer_start。</li><li>交卷前依題目順序重跑驗收。卡在一項時先回到可編譯的版本，繼續處理下一個獨立項目。</li></ol>
+</article>
+<div class="search">
+<label for="query">搜尋功能或函式</label>
+<input id="query" type="search" placeholder="例如 PB15、七段、鏡射" autocomplete="off">
+<p id="count" role="status"></p>
+</div>
+<section aria-label="情境卡片">
+<article id='card-01'><h2>隨機亂數與避免連續重複</h2><h3>情況</h3><p>產生 1 到 6 的亂數，每次和上一個不同。</p><h3>想要</h3><p>按 1 換一個數字，七段顯示結果。開局先抽一次。</p><h3>怎麼改</h3><p>在 reset_game() 裡的 state = ST_PLAY; 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    score = rand_int(1, 6);</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1) {
+        int value = rand_int(1, 5);
+        if (value &gt;= score) value++;
+        score = value;
+        return;
+    }</code></pre></div><h3>怎麼驗收</h3><p>按 5 開局，連按 1 五次。每次都是 1～6，而且不會與上一個相同。正式題目若也要用 score 計分，把亂數另外存進變數。需要不同種子時可在第一次開始時用 rand_seed(now_ms())。保留固定種子可重播測試。</p></article>
+<article id='card-02'><h2>LCD 文字由右往左跑馬燈</h2><h3>情況</h3><p>一段字從右側進場，出左側後從右邊再出現。</p><h3>想要</h3><p>READY 每 30ms 左移 2px，移出後循環。小字每個字元寬 4px。</p><h3>怎麼改</h3><p>在全域變數區的 static int hurt 那行前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>static uint32_t t_marquee;
+static int marquee_x;</code></pre></div>
+<p>在 reset_game() 裡的 state = ST_PLAY; 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    marquee_x = LCD_W;
+    timer_reset(&amp;t_marquee);</code></pre></div>
+<p>在 app_tick() 裡的「定時產生物件」註解前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (every(&amp;t_marquee, 30)) {
+        marquee_x -= 2;
+        if (marquee_x &lt; -20) marquee_x = LCD_W;
+    }</code></pre></div>
+<p>在 app_draw() 裡的 draw_background(); 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    draw_text_small(marquee_x, 12, &quot;READY&quot;);</code></pre></div><h3>怎麼驗收</h3><p>按 5，觀察文字從右向左移動，全部離開後再從右邊出現。更換文字時，將 20 改成字元數乘 4。</p></article>
+<article id='card-03'><h2>陣列刪除後補位</h2><h3>情況</h3><p>刪掉陣列中間一個元素，後面元素往前補，保留原順序。</p><h3>想要</h3><p>按 1 刪除第 2 個數字，七段由 1234 變成 134。</p><h3>怎麼改</h3><p>在全域變數區的 static int hurt 那行前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>static int values[4];
+static int value_count;</code></pre></div>
+<p>在 reset_game() 裡的 state = ST_PLAY; 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    for (int i = 0; i &lt; 4; i++) values[i] = i + 1;
+    value_count = 4;</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1) {
+        int index = 1;  /* 第 2 個元素，索引從 0 開始 */
+        if (index &lt; value_count) {
+            for (int i = index; i + 1 &lt; value_count; i++)
+                values[i] = values[i + 1];
+            value_count--;
+        }
+        return;
+    }</code></pre></div>
+<p>在 update_outputs() 裡取代該行。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    int value = 0;
+    for (int i = 0; i &lt; value_count; i++) value = value * 10 + values[i];
+    seg_show(value);</code></pre></div><h3>怎麼驗收</h3><p>按 5 開局，按 1 四次。應依序看到 1234、134、14、1、1。要刪其他位置時，修改 index 並確保索引在 0 到 value_count-1。</p></article>
+<article id='card-04'><h2>不等長閃爍</h2><h3>情況</h3><p>圖示要亮 600ms、暗 900ms，循環播放。</p><h3>想要</h3><p>亮與暗共用一個專用計時器，依目前顯示狀態選用不同週期。</p><h3>怎麼改</h3><p>在全域變數區的 static int hurt 那行前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>static uint32_t t_flash;
+static int flash_on;</code></pre></div>
+<p>在 reset_game() 裡的 state = ST_PLAY; 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    flash_on = 1;
+    timer_reset(&amp;t_flash);</code></pre></div>
+<p>在 app_tick() 裡的「定時產生物件」註解前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (every(&amp;t_flash, flash_on ? 600 : 900))
+        flash_on = !flash_on;</code></pre></div>
+<p>在 app_draw() 裡的 draw_background(); 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (flash_on) fill_rect(80, 12, 8, 4, 1);</code></pre></div><h3>怎麼驗收</h3><p>按 5 後先看到黑塊，約 0.6 秒後消失，暗約 0.9 秒再出現。把黑塊那行換成題目要求的圖示。</p></article>
+<article id='card-05'><h2>七段靠右顯示，前面留空</h2><h3>情況</h3><p>七段要把 42 靠右顯示，左兩格不亮，分數為 0 時顯示最右一格 0。</p><h3>想要</h3><p>沿用 update_outputs()，在 score 改變後由骨架統一更新。</p><h3>怎麼改</h3><p>在 update_outputs() 裡取代該行。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    seg_show(score);</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1) {
+        score = 42;
+        return;
+    }
+    if (k == KEY_3) {
+        score = 0;
+        return;
+    }</code></pre></div><h3>怎麼驗收</h3><p>按 5 後看最右一格 0。按 1 看 42 靠右，再按 3 回到 0。考題已經有自己的計分時，按鍵兩段可省略。</p></article>
+<article id='card-06'><h2>LED 從右往左逐顆熄滅</h2><h3>情況</h3><p>剩餘命數從左側亮起，扣 1 命時熄掉目前亮著的最右一盞。</p><h3>想要</h3><p>用 led_count(lives) 把剩餘命數換成靠左的 0～4 盞燈。</p><h3>怎麼改</h3><p>在 update_outputs() 裡取代該行。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    led_count(lives);</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1 &amp;&amp; lives &gt; 0) {
+        lives--;
+        return;
+    }</code></pre></div><h3>怎麼驗收</h3><p>按 5 開局，三盞靠左。連按 1 三次，最右一盞先熄，最後全暗。考題有自己的扣命條件時，按鍵測試段可省略。</p></article>
+<article id='card-07'><h2>PB15 暫停與繼續</h2><h3>情況</h3><p>PB15 按一下暫停，再按一下繼續，倒數和物件保留原進度。</p><h3>想要</h3><p>遊戲進行中以同一個按鍵切換，原本使用 every() 的計時器接續剩餘時間。</p><h3>怎麼改</h3><p>用這段取代整個 app_pb15()。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>void app_pb15(void)
+{
+    if (state == ST_PLAY) game_pause_toggle();
+}</code></pre></div><h3>怎麼驗收</h3><p>按 5 開局。等畫面有物件後按 PB15，等 3 秒，確認物件和倒數都停住。再次按 PB15，倒數從原進度接著走。各項遊戲行為保留自己的 every() 計時器。</p></article>
+<article id='card-08'><h2>長按方向鍵只移動一次</h2><h3>情況</h3><p>每按一次移動固定距離，按住不連走。</p><h3>想要</h3><p>把按住重複的週期設為 0，使用骨架 app_key() 裡的單次移動。</p><h3>怎麼改</h3><p>在設定區把 PLAYER_HOLD_MS 改成 0。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#define PLAYER_HOLD_MS   0</code></pre></div><h3>怎麼驗收</h3><p>按 5，長按左鍵約 1 秒，人物只移動 2px。放開再按一次，才再移動 2px。要改成其他距離時改 PLAYER_STEP。</p></article>
+<article id='card-09'><h2>Bitmap 依方向左右鏡射</h2><h3>情況</h3><p>人物向左與向右時使用同一張圖，左向用鏡射。</p><h3>想要</h3><p>用 facing_left 記錄方向。範例用 5×5 的 pen.h，考題換成自己的圖片名稱、物件名稱與實際尺寸。</p><h3>怎麼改</h3><p>在 #include &quot;exam.h&quot; 下一行加上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#include &quot;assets/pen.h&quot;</code></pre></div>
+<p>在設定區改 PLAYER_W 和 PLAYER_H。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#define PLAYER_W         5
+#define PLAYER_H         5</code></pre></div>
+<p>在全域變數區的 static int hurt 那行前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>static int facing_left;</code></pre></div>
+<p>在 reset_game() 裡的 state = ST_PLAY; 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    facing_left = 0;</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_LEFT) facing_left = 1;
+    if (k == KEY_RIGHT) facing_left = 0;</code></pre></div>
+<p>在 draw_player() 裡，保留前面的無敵閃爍判斷，將 fill_rect 那行換掉。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (facing_left) draw_bitmap_flip(px, py, &amp;img_pen);
+    else draw_bitmap(px, py, &amp;img_pen);</code></pre></div><h3>怎麼驗收</h3><p>按 5 看到原圖。按左鍵確認黑點左右鏡射，按右鍵恢復原圖。換圖後留意 PLAYER_W、PLAYER_H 也要改。</p></article>
+<article id='card-10'><h2>背景圖層保留與物件遮擋還原</h2><h3>情況</h3><p>玩家滑過背景圖案，移開後原背景應該完整回來。</p><h3>想要</h3><p>重開時畫一次 ink 背景。玩家仍在 draw_player() 每幀重畫。</p><h3>怎麼改</h3><p>在 reset_game() 裡的 state = ST_PLAY; 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    ink_line(30, LCD_H - 2, 100, LCD_H - 2, 1);</code></pre></div>
+<p>在設定區把 PLAYER_HOLD_MS 改成 0，便於單步驗收。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#define PLAYER_HOLD_MS   0</code></pre></div><h3>怎麼驗收</h3><p>按 5，移動人物經過底線。人物離開後，原底線完整，前一個人物位置沒有殘影。ink_clear() 之後才畫固定背景。</p></article>
+<article id='card-11'><h2>速度隨分數分級</h2><h3>情況</h3><p>每得 50 分升一級，移動間隔逐級縮短。</p><h3>想要</h3><p>用 level 決定間隔。測試時按 1 加 50 分並在 LCD 顯示物件週期。</p><h3>怎麼改</h3><p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1) { score += LEVEL_SCORE; level = score / LEVEL_SCORE; return; }</code></pre></div>
+<p>在 app_draw() 裡的 draw_background(); 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    sprintf(buf, &quot;MS%d&quot;, obj_move_ms());
+    draw_text_small(72, 12, buf);</code></pre></div><h3>怎麼驗收</h3><p>按 5 後看 MS100，按 1 依序顯示 MS90、MS80。骨架已設定最低 30ms。</p></article>
+<article id='card-12'><h2>方向鍵按住連續走</h2><h3>情況</h3><p>按住才連續移動，放開停止。</p><h3>想要</h3><p>設定每 60ms 移動 2px，由 app_tick 讀消抖後的按鍵狀態。</p><h3>怎麼改</h3><p>在設定區將 PLAYER_HOLD_MS 設成 60。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#define PLAYER_HOLD_MS 60</code></pre></div><h3>怎麼驗收</h3><p>開局後按住右鍵，看人物連續移動；放開後等 300ms，位置應保持。</p></article>
+<article id='card-13'><h2>Bitmap 逐幀動畫</h2><h3>情況</h3><p>三張圖片依序輪播，每 250ms 換一張。</p><h3>想要</h3><p>用專用計時器更新幀編號，每幀按編號畫圖片。</p><h3>怎麼改</h3><p>在 exam.h 之後加入三張標頭。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#include &quot;assets/walk1.h&quot;
+#include &quot;assets/walk2.h&quot;
+#include &quot;assets/walk3.h&quot;</code></pre></div>
+<p>在全域變數區的 static int hurt 那行前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>static uint32_t t_animation;
+static int animation_frame;</code></pre></div>
+<p>在 reset_game() 裡的 state = ST_PLAY; 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    animation_frame = 0;
+    timer_reset(&amp;t_animation);</code></pre></div>
+<p>在 app_tick() 裡的「定時產生物件」註解前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (every(&amp;t_animation, 250)) animation_frame = (animation_frame + 1) % 3;</code></pre></div>
+<p>在 app_draw() 裡的 draw_background(); 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    static const ExBitmap *frames[] = {&amp;img_walk1, &amp;img_walk2, &amp;img_walk3};
+    draw_bitmap(85, 25, frames[animation_frame]);</code></pre></div><h3>怎麼驗收</h3><p>按 5 後看右側動畫，畫面應依 1、2、3、1 順序循環。</p></article>
+<article id='card-14'><h2>Bitmap 旋轉 90 度</h2><h3>情況</h3><p>按鍵讓圖片順時針轉 90 度。</p><h3>想要</h3><p>記住旋轉次數，繪圖時使用 draw_bitmap_rot。</p><h3>怎麼改</h3><p>在 exam.h 之後加上標頭。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#include &quot;assets/pen.h&quot;</code></pre></div>
+<p>在全域變數區的 static int hurt 那行前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>static int picture_rotation;</code></pre></div>
+<p>在 reset_game() 裡的 state = ST_PLAY; 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    picture_rotation = 0;</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1) { picture_rotation = (picture_rotation + 1) % 4; return; }</code></pre></div>
+<p>在 app_draw() 裡的 draw_background(); 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    draw_bitmap_rot(80, 25, &amp;img_pen, picture_rotation);</code></pre></div><h3>怎麼驗收</h3><p>開局後連按 1 四次。每次順時針轉 90 度，第四次回原圖。非正方形的圖旋轉後要用交換過的寬高檢查邊界。</p></article>
+<article id='card-15'><h2>Bitmap 透明與不透明</h2><h3>情況</h3><p>白色像素有時要保留背景，有時要遮住背景。</p><h3>想要</h3><p>兩種繪圖方式可用同一張圖切換，背景維持在 ink。</p><h3>怎麼改</h3><p>在 exam.h 之後加上標頭。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#include &quot;assets/pen.h&quot;</code></pre></div>
+<p>在全域變數區的 static int hurt 那行前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>static int opaque;</code></pre></div>
+<p>在 reset_game() 裡的 state = ST_PLAY; 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    opaque = 0;
+    ink_fill_rect(80, 25, 5, 5, 1);</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1) { opaque = !opaque; return; }</code></pre></div>
+<p>在 app_draw() 裡的 draw_background(); 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (opaque) draw_bitmap_opaque(80, 25, &amp;img_pen);
+    else draw_bitmap(80, 25, &amp;img_pen);</code></pre></div><h3>怎麼驗收</h3><p>開局是全黑方塊。按 1 可看見圖的白像素，再按 1 恢復原背景。</p></article>
+<article id='card-16'><h2>矩形碰撞只加一次分</h2><h3>情況</h3><p>玩家碰到物件加分，物件消失。</p><h3>想要</h3><p>用 rect_overlap 比較兩個矩形，命中後清掉有效旗標。</p><h3>怎麼改</h3><p>在設定區將 PLAYER_HOLD_MS 設成 0。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#define PLAYER_HOLD_MS 0</code></pre></div>
+<p>在全域變數區的 static int hurt 那行前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>static int bonus_present;</code></pre></div>
+<p>在 reset_game() 裡的 state = ST_PLAY; 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    bonus_present = 1;</code></pre></div>
+<p>在 app_tick() 裡的「定時產生物件」註解前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (bonus_present &amp;&amp; rect_overlap(px, py, PLAYER_W, PLAYER_H, 72, 58, 8, 6)) {
+        bonus_present = 0;
+        score += 10;
+    }</code></pre></div>
+<p>在 app_draw() 裡的 draw_background(); 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (bonus_present) draw_rect(72, 58, 8, 6, 1);</code></pre></div><h3>怎麼驗收</h3><p>按 5 後，連按右兩次。第一次只接邊，第二次才重疊，七段變 10。繼續等待不再加分。</p></article>
+<article id='card-17'><h2>物件定時生成與離屏回收</h2><h3>情況</h3><p>同時最多一個物件，離開畫面後可再生成。</p><h3>想要</h3><p>把骨架的池上限改成一格，用原本的有效旗標重複使用。</p><h3>怎麼改</h3><p>在設定區將 MAX_OBJ 設成 1。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#define MAX_OBJ 1</code></pre></div>
+<p>在設定區將 SPAWN_MS 設成 200。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#define SPAWN_MS 200</code></pre></div>
+<p>在設定區將 OBJ_STEP 設成 16。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#define OBJ_STEP 16</code></pre></div><h3>怎麼驗收</h3><p>開局後看第一個物件落下並消失，接著新物件出現。畫面同時最多一個。</p></article>
+<article id='card-18'><h2>Game Over 與重新開始</h2><h3>情況</h3><p>時間到結束，按開始鍵重開，分數和生命恢復。</p><h3>想要</h3><p>測試把倒數縮到 1 秒。重開沿用 reset_game 清除一局的狀態。</p><h3>怎麼改</h3><p>在設定區將 TIME_LIMIT_S 設成 1。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#define TIME_LIMIT_S 1</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1) { score = 10; lives = 1; return; }</code></pre></div><h3>怎麼驗收</h3><p>按 5 開局，按 1 模擬得分與扣命。等 1 秒見 GAME OVER，按 5 後七段回 0、三盞 LED 恢復。</p></article>
+<article id='card-19'><h2>七段左右兩組分數</h2><h3>情況</h3><p>左兩格和右兩格分別顯示不同數字。</p><h3>想要</h3><p>呼叫 seg_pair，這張卡用左邊分數、右邊生命示範。</p><h3>怎麼改</h3><p>在 update_outputs() 裡取代該行。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    seg_pair(score, lives);</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1) { score = 7; lives = 2; return; }</code></pre></div><h3>怎麼驗收</h3><p>開局顯示 0003，按 1 變成 0702。題目若要雙方分數，把 lives 換成右側分數變數。</p></article>
+<article id='card-20'><h2>七段顯示遊戲倒數</h2><h3>情況</h3><p>倒數要在開始時顯示完整秒數，暫停時停住。</p><h3>想要</h3><p>沿用 time_left_s()，用遊戲時鐘算出整秒並同步到七段。</p><h3>怎麼改</h3><p>在 update_outputs() 裡取代該行。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    seg_show(time_left_s());</code></pre></div><h3>怎麼驗收</h3><p>按 5 應先看到 30，約一秒後變成 29。PB15 暫停 2 秒，數字維持。</p></article>
+<article id='card-21'><h2>PB15 單次觸發並限制子彈數</h2><h3>情況</h3><p>按 PB15 一次產生一發，畫面最多三發。</p><h3>想要</h3><p>開啟骨架子彈池，將 PB15 改為發射。子彈出界後清掉有效旗標。</p><h3>怎麼改</h3><p>在設定區將 PB15_PAUSES 設成 0。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#define PB15_PAUSES 0</code></pre></div>
+<p>在設定區將 USE_BULLET 設成 1。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#define USE_BULLET 1</code></pre></div><h3>怎麼驗收</h3><p>開局後長按 PB15，應只聽到一聲。再短按兩次，最多三個同時存在的子彈。</p></article>
+<article id='card-22'><h2>PB15 緊急重設</h2><h3>情況</h3><p>任何時候按 PB15，立刻恢復一局初值。</p><h3>想要</h3><p>讓 PB15 走同一個 reset_game，分數、生命、物件和計時一起重設。</p><h3>怎麼改</h3><p>用這段取代整個 app_pb15()。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>void app_pb15(void) { reset_game(); }</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1) { score = 10; lives = 1; return; }</code></pre></div><h3>怎麼驗收</h3><p>開局按 1 讓七段顯示 10、LED 剩一顆；按 PB15 後七段回 0、三燈亮。</p></article>
+<article id='card-23'><h2>Draw2D 血條跟著數值縮短</h2><h3>情況</h3><p>扣生命後血條變短，沒有舊圖殘留。</p><h3>想要</h3><p>以目前命數決定填滿長度，在 app_draw 每幀重畫。</p><h3>怎麼改</h3><p>在 app_draw() 裡的 draw_background(); 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    draw_rect(80, 12, 26, 6, 1);
+    if (lives &gt; 0) fill_rect(81, 13, lives * 8, 4, 1);</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1 &amp;&amp; lives &gt; 0) { lives--; return; }</code></pre></div><h3>怎麼驗收</h3><p>開局填滿 24px，按 1 依序縮至 16、8、0px。外框維持。</p></article>
+<article id='card-24'><h2>命中與失誤用不同音</h2><h3>情況</h3><p>成功與失敗要能用聲音分辨。</p><h3>想要</h3><p>用 beep(頻率, 毫秒) 觸發短音。把兩個呼叫放到題目的事件分支。</p><h3>怎麼改</h3><p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1) { beep(1200, 60); return; }
+    if (k == KEY_3) { beep(400, 150); return; }</code></pre></div><h3>怎麼驗收</h3><p>開局後按 1 是短高音，按 3 是低音。按住時各只觸發一次。</p></article>
+<article id='card-25'><h2>ink 局部擦除保留其餘背景</h2><h3>情況</h3><p>橡皮擦只清掉指定區塊。</p><h3>想要</h3><p>用 ink_erase 清指定矩形，其他背景像素保留。</p><h3>怎麼改</h3><p>在 reset_game() 裡的 state = ST_PLAY; 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    ink_fill_rect(80, 20, 12, 8, 1);</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1) { ink_erase(84, 22, 4, 4); return; }</code></pre></div><h3>怎麼驗收</h3><p>開局後按 1，黑塊中央出現 4×4 缺口。等待一段時間確認缺口保留。</p></article>
+<article id='card-26'><h2>轉檔後顯示 Bitmap</h2><h3>情況</h3><p>助教提供的 BMP 已轉成 ExBitmap 標頭。</p><h3>想要</h3><p>引用標頭並在 app_draw 使用變數。測試圖放在非 8 的倍數的 y。</p><h3>怎麼改</h3><p>在 #include &quot;exam.h&quot; 後加這行，檔名換成匯出的標頭。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>#include &quot;assets/target.h&quot;</code></pre></div>
+<p>在 app_draw() 裡的 draw_background(); 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    draw_bitmap(86, 19, &amp;img_target);</code></pre></div><h3>怎麼驗收</h3><p>按 5。確認圖在 (86,19)，輪廓與 BMP 一致。把 img_target 換成標頭宣告的變數名。</p></article>
+<article id='card-27'><h2>兩個獨立週期的計時器</h2><h3>情況</h3><p>每 100ms 加 1 分，每 250ms 扣一命。</p><h3>想要</h3><p>兩個 every 各用自己的時間錨點。暫停時兩個週期同時凍結。</p><h3>怎麼改</h3><p>在全域變數區的 static int hurt 那行前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>static uint32_t t_point, t_life;</code></pre></div>
+<p>在 reset_game() 裡的 state = ST_PLAY; 前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    timer_reset(&amp;t_point);
+    timer_reset(&amp;t_life);</code></pre></div>
+<p>在 app_tick() 裡的「定時產生物件」註解前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (every(&amp;t_point, 100u)) score++;
+    if (every(&amp;t_life, 250u) &amp;&amp; lives &gt; 0) lives--;</code></pre></div><h3>怎麼驗收</h3><p>按 5 等約半秒，七段約 5，剩一燈。PB15 暫停後分數和燈都保持。</p></article>
+<article id='card-28'><h2>PB15 長按只計一次</h2><h3>情況</h3><p>使用者按住板上 PB15，動作只發生一次。</p><h3>想要</h3><p>使用工程提供的 app_pb15 回呼，把動作放在回呼內。</p><h3>怎麼改</h3><p>用這段取代 app_pb15()。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>void app_pb15(void) { if (state == ST_PLAY) score++; }</code></pre></div><h3>怎麼驗收</h3><p>按 5 後長按 PB15，七段只加 1。放開再按才加到 2。</p></article>
+<article id='card-29'><h2>七段用前導零顯示固定寬度</h2><h3>情況</h3><p>計數未滿四位時仍顯示四位，例如 0007。</p><h3>想要</h3><p>改用 seg_show_zero 顯示四位數。</p><h3>怎麼改</h3><p>在 update_outputs() 裡取代該行。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    seg_show_zero(score);</code></pre></div>
+<p>在 app_key() 裡的 if (game_paused()) return; 後、PLAYER_HOLD_MS 判斷前貼上。</p><div class='sample'><button type='button' class='copy'>複製</button><pre><code>    if (k == KEY_1) { score = 7; return; }</code></pre></div><h3>怎麼驗收</h3><p>按 5 顯示 0000，再按 1 顯示 0007。</p></article>
+<article id='card-30'><h2>助教問：中斷／旗標在哪裡？</h2>
+<h3>Timer0 與主迴圈</h3>
+<p><code>Keil/Common/lab_support.c:25</code> 的 <code>TMR0_IRQHandler</code> 每 1 ms 清中斷旗標、加一毫秒計數，並掃描七段顯示器。<code>Keil/v2/next/exam_hw_nuc140.c:25</code> 的 <code>main</code> 持續呼叫 <code>exam_poll</code>。<code>Keil/v2/next/exam_core.c:397</code> 的 <code>exam_poll</code> 讀時鐘與按鍵事件，再執行 <code>app_tick</code>，每 20 ms 合成畫面並呼叫 <code>app_draw</code>。</p>
+<h3>PB15 與 Timer2</h3>
+<p><code>Keil/Common/lab_support.c:37</code> 的 <code>EINT1_IRQHandler</code> 設 PB15 待處理旗標，<code>Lab_TakePB15</code> 在第 43 行取值並清除。<code>Keil/v2/next/exam_hw_nuc140.c:33</code> 的 <code>TMR2_IRQHandler</code> 累計硬體週期事件，答題程式用 <code>hwtimer_start</code>、<code>hwtimer_take</code> 和 <code>hwtimer_stop</code>。</p>
+<h3>LCD buffer</h3>
+<p><code>Keil/Common/lab_support.c:232</code> 的 <code>Lab_Service</code> 在第 243 行比較目前與已送出的 buffer，只送改變的 byte。</p></article>
+</section>
+<article>
+<h2>Keil 錯誤訊息速查</h2>
+<dl>
+<dt><code>cannot open source input file</code></dt>
+<dd>確認圖片標頭檔在 <code>Keil/assets</code>，include 的檔名和副檔名對得上。</dd>
+<dt><code>identifier is undefined</code></dt>
+<dd>確認變數已宣告，按鍵名稱和 <code>exam.h</code> 相同。中鍵可寫 <code>KEY_CENTER</code>。</dd>
+<dt><code>function has already been defined</code></dt>
+<dd>同一個 <code>app_*</code> 回呼只能有一份。卡片寫「取代整個函式」時，先選取原函式再貼上。</dd>
+</dl>
+</article>
+</main>
+<script>
+const query = document.getElementById('query');
+const count = document.getElementById('count');
+const cards = Array.from(document.querySelectorAll('article[id]'));
+function filterCards() {
+  const terms = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let visible = 0;
+  for (const card of cards) {
+    const text = card.textContent.toLowerCase();
+    card.hidden = !terms.every(term => text.includes(term));
+    if (!card.hidden) visible++;
+  }
+  count.textContent = '顯示 ' + visible + '／' + cards.length + ' 張';
+}
+query.addEventListener('input', filterCards);
+filterCards();
+for (const button of document.querySelectorAll('.copy')) {
+  button.addEventListener('click', async () => {
+    const code = button.parentElement.querySelector('code');
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = '已複製';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.textContent = document.execCommand('copy') ? '已複製' : '按 Ctrl+C';
+    }
+  });
+}
+</script>
+</body>
+</html>

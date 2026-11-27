@@ -1,0 +1,54 @@
+﻿<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>離線 BMP 工具</title><link rel="stylesheet" href="頁面.css">
+<style>
+.workspace{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+.workspace .panel{margin:0}
+canvas{width:100%;max-width:640px;height:auto;display:block;image-rendering:pixelated;touch-action:none;border:1px solid #526757;border-radius:4px;cursor:move}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fields label,.control{display:grid;gap:2px;font-weight:600}
+input,select,textarea{width:100%}
+input[type=checkbox]{width:auto}
+textarea{resize:vertical;min-height:145px;border:1px solid #778c91;border-radius:6px;padding:8px;font:14px/1.4 Consolas,monospace}
+@media(max-width:730px){.workspace{grid-template-columns:1fr}}
+</style>
+<main>
+<p class="tag">USB 工具 · 128 × 64 LCD</p><h1>BMP 轉換與位置預覽</h1>
+<p>匯入 BMP，選圖後拖曳預覽或輸入 X/Y。預覽會顯示圖檔尺寸與轉換後的位元組數，匯出的標頭也會在 C 編譯時檢查陣列長度。</p>
+<div class="workspace">
+<section class="panel">
+<h2>LCD 預覽</h2>
+<canvas id="lcd" width="128" height="64" aria-label="128乘64的 LCD 預覽，可拖曳選取的圖形。也可用右側座標欄調整。"></canvas>
+<p id="readout" class="small"></p>
+<p class="small">左上是 (0,0)。橘框標出選取圖形，橘點是圖內作用點。兩者只出現在預覽。</p>
+<label><input id="guides" type="checkbox" checked> 顯示預覽輔助線</label>
+</section>
+<section class="panel">
+<label class="control">匯入 BMP<input id="files" type="file" accept=".bmp,image/bmp" multiple></label>
+<p class="small">支援 1、4、8、24、32 位元未壓縮 BI_RGB，最大 128×64。可一起載入多張比較重疊。</p>
+<p id="status" class="small" role="status"></p>
+<label class="control">選擇圖片<select id="images"></select></label>
+<fieldset id="settings" disabled><legend>選取的圖片</legend>
+<div class="fields">
+<label>左上 X<input id="x" type="number" min="-127" max="127" value="0"></label>
+<label>左上 Y<input id="y" type="number" min="-63" max="63" value="0"></label>
+<label>作用點 X<input id="tipX" type="number" min="0" value="0"></label>
+<label>作用點 Y<input id="tipY" type="number" min="0" value="0"></label>
+<label>黑白閾值<input id="threshold" type="number" min="0" max="255" value="128"></label>
+<label>C 變數名<input id="symbol" type="text" value="sprite"></label>
+</div>
+<p><label><input id="invert" type="checkbox"> 黑白反轉</label>　<label><input id="transparent" type="checkbox" checked> 透明疊圖預覽</label></p>
+<div class="actions"><button id="front" type="button">移到最上層</button><button id="remove" type="button">移除這張</button></div>
+</fieldset>
+</section>
+</div>
+<h2>匯出標頭檔</h2>
+<label class="control">選擇程式格式<select id="exportFormat"><option value="ex">ExBitmap｜本套件與 ex_gfx_bitmap()</option><option value="base">Bitmap｜FB_Overlay()</option></select></label>
+<div class="actions"><button id="save" class="primary" type="button" disabled>下載 .h</button><button id="selectCode" type="button" disabled>選取程式碼</button></div>
+<textarea id="code" aria-label="輸出的 C 標頭檔" readonly spellcheck="false"></textarea>
+<p class="small">每次匯出選取的一張，多張圖請取不同 C 名稱。將 ExBitmap 標頭放到 <code>Keil\assets</code>，用 <code>#include "assets/檔名.h"</code> 引用。也可用 <code>03_Ask.bat -BitmapHeaders 檔名.h</code> 把圖檔資訊交給模型。透明模式由繪圖呼叫決定，預覽的透明勾選只影響預覽。</p>
+<p><a href="00_開始.md">回離線 AI 指南</a></p>
+</main>
+<script src="bitmap.js"></script>
+</html>
+

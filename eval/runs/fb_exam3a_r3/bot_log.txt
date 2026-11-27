@@ -1,0 +1,14 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "15:01:29"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": true, "msg": "", "min": 8.3}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": true, "msg": "", "min": 14.2}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": true, "msg": "", "min": 18.3}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": true, "msg": "", "min": 22.4}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": false, "msg": "暫停時球、擋板（不跟 VR1）、PWM 聲音都要停住", "min": 27.8}
+{"event": "feedback", "item": 5, "round": 1, "stage": "P5", "pass": false, "msg": "暫停時球、擋板（不跟 VR1）、PWM 聲音都要停住", "min": 31.1}
+{"event": "feedback", "item": 5, "round": 2, "stage": "P5", "pass": false, "msg": "暫停時球、擋板（不跟 VR1）、PWM 聲音都要停住", "min": 44.6}
+{"event": "feedback", "item": 5, "round": 3, "stage": "P5", "pass": false, "msg": "暫停時球、擋板（不跟 VR1）、PWM 聲音都要停住", "min": 49.6}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": true, "msg": "", "min": 54.8}
+{"event": "feedback", "item": 7, "round": 0, "stage": "EX", "pass": true, "msg": "", "min": 59.9}
+{"event": "end", "min": 60.0}
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "16:01:31"}
+{"event": "end", "min": 0.1}

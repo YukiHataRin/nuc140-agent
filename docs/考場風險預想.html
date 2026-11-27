@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>考場風險預想</title>
+<style>
+body{font-family:"Microsoft JhengHei",sans-serif;max-width:900px;margin:20px auto;padding:0 16px;line-height:1.7;color:#222}
+h1{font-size:25px}h2{font-size:19px;border-left:6px solid #c63;padding-left:8px;margin-top:26px}
+.r{border:1px solid #ccc;border-radius:8px;padding:8px 14px;margin:8px 0;background:#fafafa}
+.r b.t{color:#a30}.p{color:#063}.f{color:#036}
+code{background:#eee;padding:1px 4px;border-radius:3px}
+</style></head><body>
+<h1>考場風險預想（出事時先看這頁）</h1>
+<p>每一條：<b class="t">狀況</b> → <span class="p">預防</span> → <span class="f">發生了怎麼辦</span>。</p>
+
+<h2>A. 開考前（環境）</h2>
+<div class="r"><b class="t">USB 直接跑太慢或路徑有中文出錯</b><br><span class="p">預防：一律先用 00_複製到桌面.bat 複製到桌面再跑。</span><br><span class="f">發生：關掉視窗，從桌面那份重開。</span></div>
+<div class="r"><b class="t">模型載入失敗／黑窗一閃就關</b><br><span class="p">預防：先跑 環境檢查.bat，看到模型、Keil 都 OK 再開始。</span><br><span class="f">發生：重開一次 04；仍不行改用 02_Run_Backup.bat；再不行用 備用_網頁對話.html。</span></div>
+<div class="r"><b class="t">Keil 開錯專案／target 不是 Answer</b><br><span class="p">預防：一律用 開啟Keil專案.bat 開，上方 target 選 Answer。</span><br><span class="f">發生：關掉 Keil 重開這個 bat。</span></div>
+
+<h2>B. 題目轉成題目.txt</h2>
+<div class="r"><b class="t">項目數不對（少了或多了）</b><br><span class="p">預防：05 跑完看「已轉出 N 個」＝題目配分數。</span><br><span class="f">發生：記事本手動補 <code>* (配分) 編號 原文</code>，一項一行。</span></div>
+<div class="r"><b class="t">忘了填按鍵對應／符號鍵沒對到</b><br><span class="p">預防：每個按鍵圖上的符號都要出現在「按鍵對應」；04 開始有黃字提醒。</span><br><span class="f">發生：關 04、改題目.txt、重開。設計書「核對 5 件事」的按鍵行也要對。</span></div>
+<div class="r"><b class="t">「如圖 n」AI 看不到</b><br><span class="p">預防：補充寫「圖 1＝【畫面：開機】…」，並用版面工具做那個畫面。</span></div>
+<div class="r"><b class="t">版面座標和題目文字矛盾</b><br><span class="p">預防：題目有寫的數字照抄，置中/靠右不給座標。</span><br><span class="f">發生：改題目.txt 的版面區塊，重開 04（從第 1 項或用 StartItem）。</span></div>
+<div class="r"><b class="t">BMP 沒被讀到／方向顏色錯</b><br><span class="p">預防：先放 BMP 再開 04；看綠字預覽。</span><br><span class="f">發生：小畫家反轉色彩／翻轉／另存單色點陣圖，原檔名，重開 04。</span></div>
+<div class="r"><b class="t">題目有兩種解讀</b><br><span class="p">預防：補充先寫你選的那一種；不確定就舉手問助教。</span></div>
+
+<h2>C. 設計書</h2>
+<div class="r"><b class="t">AI 理解錯（Line 幾、LED 方向、按鍵、狀態）</b><br><span class="p">預防：Enter 前花 30 秒逐行對「核對 5 件事」。</span><br><span class="f">發生：錯一點打一行更正；錯很多打 <code>e</code> 直接改設計書。</span></div>
+
+<h2>D. 回饋 prompt 下錯</h2>
+<div class="r"><b class="t">回饋跟題目矛盾（例如 LED 方向寫反）</b><br><span class="p">預防：寫回饋前再看一次該項原文；不確定就照抄原文那句。</span></div>
+<div class="r"><b class="t">一次講好幾件事／講到別項的事</b><br><span class="p">預防：只講這一項、一次一件；後面項目沒做是正常的。</span></div>
+<div class="r"><b class="t">「往右一點」「怪怪的」</b><br><span class="p">預防：給數字或關係：「往右 2 px」「不要跟 note 重疊」。</span></div>
+<div class="r"><b class="t">確認對的東西沒寫位置，之後被搬走</b><br><span class="p">預防：「LOCKED 在 Line 0，請保留」，連位置一起寫。</span></div>
+<div class="r"><b class="t">不小心打了一句長話當成指令（例如「除了第 7 項都完成了」）</b><br><span class="p">預防：要跳項用 <code>ok N</code>；長回饋用 <code>e</code>。</span><br><span class="f">發生：打 <code>u</code> 回上一版。</span></div>
+
+<h2>E. 模型行為</h2>
+<div class="r"><b class="t">把已驗收的改壞</b><br><span class="p">預防：看「這次改到：…」，相關已驗收項快速按一輪。</span><br><span class="f">發生：<code>b</code> 回最後驗收版，或在回饋指出「第 k 項又壞了：…」；同一項第 2 次沒好就 <code>r</code>。</span></div>
+<div class="r"><b class="t">同一問題改不好</b><br><span class="f">第 2 次沒好 → <code>r</code>；AI 不會的寫法 → 點名函式（mm:ss 用 seg_pair、依序響音用 melody_play、反白字用 draw_text_invert）；第 4 輪還不行 → 帶缺陷 Enter，做下一項。</span></div>
+<div class="r"><b class="t">編譯一直失敗</b><br><span class="f">系統會自動修；修不好就保留上一版。換個說法再講一次，或 <code>r</code>。</span></div>
+<div class="r"><b class="t">板子當機／亂碼</b><br><span class="f">回饋直接寫「當機」或「亂碼」，系統會提醒 AI 常見原因。</span></div>
+<div class="r"><b class="t">AI 想很久沒輸出</b><br><span class="f">系統有超時保護會自動重試；等 1~2 分鐘。真的卡死就關視窗，重開 04，問「Start item」時打目前這一項的編號（例如 5），會沿用 Keil\answer.c 從第 5 項接著做；每驗收一項也會自動備份到隨身碟 NUC140_考場備份。</span></div>
+
+<div class="r"><b class="t">電腦當機／被重開（還原卡會清桌面）</b><br><span class="f">從 USB 重新複製到桌面 → 把 USB 的 NUC140_考場備份\最新資料夾\verified_k.c 複製成桌面 Keil\answer.c、題目.txt 也複製回來 → 開 04，Start item 打 k+1。</span></div>
+
+<h2>F. 硬體與函式庫限制</h2>
+<div class="r"><b class="t">「兩顆鍵同時按」</b><br><span class="f">板子一次只讀得到一顆鍵。回饋寫「兩顆鍵在 0.15 秒內先後按下就算同時」。</span></div>
+<div class="r"><b class="t">紅燈／綠燈是哪顆</b><br><span class="f">會變色那顆叫「RGB 燈」（只有一顆，可變紅綠藍白）；一排 4 顆叫「LED」。</span></div>
+<div class="r"><b class="t">燒錄後沒反應</b><br><span class="f">確認 F7 0 Error → F8 → 按板子 RESET；USB 線鬆了重插。</span></div>
+
+<h2>G. 時間管理</h2>
+<div class="r"><b class="t">18:00 前全額，之後 ×0.8</b><br><span class="p">一項卡超過 20 分鐘或 4 輪 → 帶缺陷驗收，先做配分高的下一項。做好幾項就先找助教驗收（可分次）。</span></div>
+<div class="r"><b class="t">AI 提前寫好後面幾項</b><br><span class="p">上板測過都對就 <code>ok N</code> 跳過，省時間。</span></div>
+<div class="r"><b class="t">交卷前</b><br><span class="p">最後一版先燒進板子給助教看；answers 資料夾裡每個 verified_k.c 都是可回退的存檔。</span></div>
+
+<p style="color:#666">相關：<a href="SOP_考場操作手冊.html">SOP</a>、<a href="題目txt攻略.html">題目.txt 攻略手冊</a>、<a href="對話手冊.html">對話手冊</a>。</p>
+</body></html>

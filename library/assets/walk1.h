@@ -1,0 +1,17 @@
+#ifndef ASSET_IMG_WALK1_H
+#define ASSET_IMG_WALK1_H
+#include "core/exam_gfx.h"
+
+static const uint8_t img_walk1_bits[] = {
+    0x00, 0x00, 0x00, 0x40, 0x20, 0x10, 0xf7, 0xff, 0xf7, 0x10, 0x20, 0x40,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x04, 0x02, 0x01, 0x00,
+    0x01, 0x02, 0x04, 0x08, 0x00, 0x00, 0x00, 0x00,
+};
+typedef char img_walk1_size_check[(sizeof(img_walk1_bits) == EX_BITMAP_BYTES(16u, 12u)) ? 1 : -1];
+static const ExBitmap img_walk1 = {16u, 12u, img_walk1_bits};
+#define ASSET_IMG_WALK1_X (0)
+#define ASSET_IMG_WALK1_Y (0)
+#define ASSET_IMG_WALK1_TIP_X (0)
+#define ASSET_IMG_WALK1_TIP_Y (0)
+
+#endif

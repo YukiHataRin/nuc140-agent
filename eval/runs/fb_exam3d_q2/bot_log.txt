@@ -1,0 +1,12 @@
+{"event": "start", "items": ["A1", "A2", "A3", "A4", "A5", "A6", "B1", "B2"], "t": "11:03:38"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "A1", "pass": true, "msg": "", "min": 7.5}
+{"event": "feedback", "item": 2, "round": 0, "stage": "A2", "pass": true, "msg": "", "min": 9.6}
+{"event": "feedback", "item": 3, "round": 0, "stage": "A3", "pass": true, "msg": "", "min": 11.8}
+{"event": "feedback", "item": 4, "round": 0, "stage": "A4", "pass": true, "msg": "", "min": 14.0}
+{"event": "feedback", "item": 5, "round": 0, "stage": "A5", "pass": true, "msg": "", "min": 15.8}
+{"event": "feedback", "item": 6, "round": 0, "stage": "A6", "pass": true, "msg": "", "min": 18.1}
+{"event": "feedback", "item": 7, "round": 0, "stage": "B1", "pass": true, "msg": "", "min": 20.3}
+{"event": "feedback", "item": 8, "round": 0, "stage": "B2", "pass": true, "msg": "", "min": 22.7}
+{"event": "end", "min": 22.7}
+{"event": "start", "items": ["A1", "A2", "A3", "A4", "A5", "A6", "B1", "B2"], "t": "11:26:23"}
+{"event": "end", "min": 0.1}

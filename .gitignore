@@ -7,3 +7,37 @@ build/
 out/
 models/
 engine/
+
+# Offline exam export
+*.gguf
+bin/
+bin_cuda/
+*.exe
+*.dll
+*.zip
+*.rar
+*.tgz
+*.docx
+*.xlsx
+~$*
+build/
+Objects/
+Listings/
+*.axf
+*.hex
+*.o
+__pycache__/
+*.bak*
+live_backup_*
+grade_tmp/
+bot_tmp/
+server.out
+server.err
+console*.txt
+.env
+.env.*
+
+# Keep only the allowlisted simulation answer
+!/eval/runs/*/out/
+/eval/runs/*/out/*
+!/eval/runs/*/out/final.c

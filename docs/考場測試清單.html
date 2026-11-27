@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>電腦教室測試清單（NUC140 離線 AI）</title>
+<style>
+body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;max-width:900px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222;background:#fafafa}
+h1{font-size:24px;margin-bottom:4px} h2{font-size:19px;margin-top:28px;border-bottom:2px solid #ddd;padding-bottom:4px}
+.note{color:#555;font-size:14px} .card{background:#fff;border:1px solid #e3e3e3;border-radius:8px;padding:12px 16px;margin:10px 0}
+label.ck{display:block;margin:6px 0} label.ck input{margin-right:8px;transform:scale(1.2)}
+.row{display:flex;gap:10px;align-items:center;margin:6px 0;flex-wrap:wrap} .row span{min-width:230px}
+input[type=text],textarea{flex:1;min-width:220px;padding:5px 8px;border:1px solid #bbb;border-radius:5px;font-size:15px}
+textarea{width:100%;min-height:60px} code,pre{background:#f1f1f1;border-radius:4px;padding:1px 5px;font-family:Consolas,monospace}
+pre{padding:10px;overflow:auto} .key{color:#b00;font-weight:bold}
+button{font-size:16px;padding:8px 16px;margin:8px 8px 8px 0;border-radius:6px;border:1px solid #888;background:#fff;cursor:pointer}
+button.main{background:#1d6fd6;color:#fff;border-color:#1d6fd6}
+</style></head><body>
+<h1>板子測試（在家）＋電腦教室測試清單</h1>
+<p class="note">目的：板子相關的測試在家先做完；到電腦教室只確認考場電腦（i7-14700、32GB、沒有獨立顯示卡）跑得動本地 AI、該用哪個模型和幾個執行緒、Keil 和燒錄正常。填的內容會自動存在這台電腦的瀏覽器裡；最後按「匯出紀錄」存成文字檔，和「考場測試結果」資料夾一起帶回家。</p>
+
+<h2>0. 出發前（在家）</h2>
+<div class="card">
+<label class="ck"><input type="checkbox" data-k="h1">隨身碟是 exFAT、空間 40GB 以上，用「製作USB考場包.bat」做好（這次會一起複製 Qwen 和 gpt-oss 兩個模型，約 30GB）</label>
+<label class="ck"><input type="checkbox" data-k="h2">帶 Nu-LB-NUC140 板子＋USB 線；有同學可以借第二塊板子和 3 條杜邦線更好（測兩板 UART）</label>
+<label class="ck"><input type="checkbox" data-k="h3">手機充好電（拍照記錄畫面）</label>
+</div>
+
+<h2>0-2. 板子測試（在家就做，不用等考場）</h2>
+<div class="card">
+<label class="ck"><input type="checkbox" data-k="self">把 <code>Keil\tests\board_selftest_e3.c</code> 的內容貼到 <code>Keil\answer.c</code> 燒錄：LCD、七段、Keypad、VR1、蜂鳴器、EEPROM 都正常</label>
+<p><b>RGB 顏色確認</b>（重要：助教範例的註解寫 PA12 是紅色，我們的程式是照 PA12 藍色寫的）。把下面這段貼到 <code>Keil\answer.c</code> 編譯燒錄：</p>
+<pre>#include "exam.h"
+static int m;
+void app_key(int k) { m = k; }
+void app_tick(void) {
+    if (m == 1) rgb_pwm(255, 0, 0);       /* 應該紅 */
+    else if (m == 2) rgb_pwm(0, 255, 0);  /* 應該綠 */
+    else if (m == 3) rgb_pwm(0, 0, 255);  /* 應該藍 */
+    else if (m == 4) rgb_hue(vr_hue());   /* 轉 VR1 變色：紅→黃→綠→青→藍→紫 */
+    else if (m == 5) rgb_hsv(120, 255, (int)(now_ms() / 4 % 256));   /* 綠色由暗變亮 */
+}
+void app_draw(void) { print_line(0, "1R 2G 3B 4VR 5"); }</pre>
+<div class="row"><span>按 1／2／3 實際亮的顏色</span><input type="text" data-k="rgb" placeholder="例：紅／綠／藍（正確）或 藍／綠／紅"></div>
+<div class="row"><span>按 4 轉 VR1 顏色順序對不對；按 5 亮度有沒有漸變</span><input type="text" data-k="rgb2"></div>
+<div class="row"><span>兩板 UART（有第二塊板子才測）</span><input type="text" data-k="uart" placeholder="TX(PB1)接對方RX(PB0)、RX接TX、GND接GND"></div>
+</div>
+
+<h2>1. 電腦基本資料</h2>
+<div class="card">
+<div class="row"><span>教室／電腦編號</span><input type="text" data-k="pc_id"></div>
+<div class="row"><span>能不能執行 .bat 和 PowerShell</span><input type="text" data-k="ps_ok" placeholder="可以／被擋（擋的訊息拍照）"></div>
+<div class="row"><span>防毒有沒有擋 llama-server.exe</span><input type="text" data-k="av"></div>
+<div class="row"><span>隨身碟插的是 USB3（藍色）還是 USB2</span><input type="text" data-k="usb"></div>
+<div class="row"><span>可不可以複製到桌面／D 槽（下課會不會被清掉）</span><input type="text" data-k="copy_ok"></div>
+<div class="row"><span>複製整個資料夾到本機花了幾分鐘</span><input type="text" data-k="copy_min" placeholder="例：6 分鐘；沒試就空白"></div>
+</div>
+
+<h2>2. 依序執行這三個（在隨身碟或複製後的 NUC140_Offline_AI 資料夾裡）</h2>
+<div class="card">
+<p><b>① 環境檢查.bat</b>（約 2 分鐘）：檢查 Keil、編譯器、模型檔。</p>
+<div class="row"><span>結果（全部通過／哪一項失敗）</span><input type="text" data-k="env"></div>
+<p><b>② 考場測速.bat</b>（約 15～25 分鐘，期間不要開別的程式）：測 CPU 不同執行緒數的速度、讀取速度、Keil 編譯，結果自動存到 <code>考場測試結果\</code>，最快的執行緒數會自動存成 AI 的設定。</p>
+<div class="row"><span>讀取速度（MB/s）</span><input type="text" data-k="read"></div>
+<div class="row"><span>Qwen 最快執行緒數／生成 tok/s／讀題 tok/s</span><input type="text" data-k="qwen_bench" placeholder="例：20 / 12.5 / 160"></div>
+<div class="row"><span>Qwen 長題目時生成 tok/s</span><input type="text" data-k="qwen_long"></div>
+<div class="row"><span>Qwen 估計一整題幾分鐘</span><input type="text" data-k="qwen_est"></div>
+<div class="row"><span>gpt-oss 最快執行緒數／生成／讀題</span><input type="text" data-k="gpt_bench"></div>
+<div class="row"><span>gpt-oss 估計一整題幾分鐘</span><input type="text" data-k="gpt_est"></div>
+<div class="row"><span>Keil 編譯測試</span><input type="text" data-k="keil"></div>
+<p><b>③ 考場主選單.bat → 1（AI 依題目寫）</b>：用 <code>測試題_小方塊計時.txt</code> 實際跑第一項就好。</p>
+<div class="row"><span>從送出到「第 1 項完成」花了幾分鐘</span><input type="text" data-k="ai_item1"></div>
+<div class="row"><span>工作管理員：記憶體用了幾 %、CPU 幾 %</span><input type="text" data-k="ai_mem"></div>
+<label class="ck"><input type="checkbox" data-k="esc">生成中按 Esc 可以中止、選單回得來</label>
+<label class="ck"><input type="checkbox" data-k="menu3">選單 3 開 Keil、F7 編譯成功</label>
+<label class="ck"><input type="checkbox" data-k="menu4">選單 4 編譯＋燒錄到板子成功（Nu-Link 驅動正常）</label>
+</div>
+
+<h2>3. 其他觀察</h2>
+<div class="card"><textarea data-k="other" placeholder="例：開機要登入帳號、桌面還原、Keil 版本、有沒有其他同學的檔案、螢幕解析度…"></textarea></div>
+
+<button class="main" onclick="exportTxt()">匯出紀錄（下載 txt）</button>
+<button onclick="if(confirm('清空所有填寫的內容？')){try{localStorage.removeItem(KEY)}catch(e){};location.reload()}">清空</button>
+<p class="note">帶回家：<span class="key">隨身碟裡的「考場測試結果」資料夾</span>＋這頁匯出的 txt＋照片。Claude 會用它決定考試用哪個模型、幾個執行緒，並調整時間分配。</p>
+<script>
+var KEY='nuc140_lab_test', mem={};
+function load(){ try{ mem=JSON.parse(localStorage.getItem(KEY)||'{}') }catch(e){ mem={} } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(mem)) }catch(e){} }
+load();
+document.querySelectorAll('[data-k]').forEach(function(el){
+  var k=el.getAttribute('data-k');
+  if(el.type==='checkbox'){ el.checked=!!mem[k]; el.addEventListener('change',function(){ mem[k]=el.checked; save() }) }
+  else { if(mem[k]) el.value=mem[k]; el.addEventListener('input',function(){ mem[k]=el.value; save() }) }
+});
+function exportTxt(){
+  var out=['電腦教室測試紀錄 '+new Date().toLocaleString()];
+  document.querySelectorAll('[data-k]').forEach(function(el){
+    var lab=el.type==='checkbox'?el.parentNode.textContent.trim():(el.previousElementSibling?el.previousElementSibling.textContent:el.getAttribute('data-k'));
+    var v=el.type==='checkbox'?(el.checked?'[V]':'[ ]'):el.value;
+    out.push((el.type==='checkbox'?v+' '+lab:lab+'：'+v));
+  });
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([out.join('\r\n')],{type:'text/plain;charset=utf-8'}));
+  a.download='考場測試紀錄_'+(mem.pc_id||'電腦')+'.txt'; document.body.appendChild(a); a.click(); a.remove();
+}
+</script>
+</body></html>

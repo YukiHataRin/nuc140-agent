@@ -1,0 +1,300 @@
+done fb_exam3d_q1 2026-11-23T15:09:55.3662723+08:00
+run fb_exam3e_q1 2026-11-23T15:09:56.2551076+08:00
+bot restarted fb_exam3e_q1 2026-11-23T16:17:04.4442141+08:00
+done fb_exam3e_q1 2026-11-23T16:17:17.6060379+08:00
+run fb_exam3b_q1 2026-11-23T16:17:18.5768940+08:00
+done fb_exam3b_q1 2026-11-23T16:44:30.2218420+08:00
+run fb_exam3d_q2 2026-11-23T16:44:31.1458178+08:00
+paused 2026-11-23T16:55:30.3827432+08:00
+resumed 2026-11-24T00:58:06.4744435+08:00
+run fb_exam3e_r8 2026-11-24T00:58:08.2232709+08:00
+done fb_exam3e_r8 2026-11-24T01:50:52.6056527+08:00
+run fb_exam3d_r10 2026-11-24T01:50:53.4893688+08:00
+bot restarted fb_exam3d_r10 2026-11-24T02:36:16.0264258+08:00
+done fb_exam3d_r10 2026-11-24T02:36:26.4803372+08:00
+fb_qwen_ab start 2026-11-24T02:36:26.7887311+08:00
+成功: 排程工作 "NUC140 pause 1230" 已成功建立。
+fb_qwen_ab qwen36 file ok=True size=17730509792
+fb_qwen_ab bench done
+fb_qwen_ab qwen smoke ok: 8s finish=stop len=52
+skip fb_exam3d_q1 (exists)
+skip fb_exam3d_r9 (exists)
+skip fb_exam3e_q1 (exists)
+skip fb_exam3e_r8 (exists)
+skip fb_exam3b_q1 (exists)
+skip fb_exam3d_q2 (exists)
+skip fb_exam3d_r10 (exists)
+fb_qwen_ab end 2026-11-24T02:38:22.1550756+08:00
+fix8 start 2026-11-24T10:58:58.0844678+08:00
+fix8 server args qwen budget env ok: True
+fix8 server args qwen default ok: True
+fix8 rule uart_read_cmd bad=1 good=0
+fix8 keil exam3d_pong_ref.c ok=True errors=0
+fix8 keil exam3e_runner_ref.c ok=True errors=0
+fix8 keil exam3b_piano_ref.c ok=True errors=0
+fix8 keil verified_5.c ok=True errors=0
+fix8 sim exam3e_runner_ref.c: P1=15 P2=20 P3=15 P4=20 P5=15 P6=5 EX=10 total=100/100
+fix8 sim exam3d_pong_ref.c: A1=5 A2=5 A3=20 A4=10 A5=10 A6=10 B1=20 B2=20 total=100/100
+fix8 sim exam3b_piano_ref.c: P1=20 P2=20 P3=15 P4=10 P5=20 P6=5 EX=10 total=100/100
+fix8 end 2026-11-24T10:59:22.6408273+08:00
+成功: 排定的工作 "NUC140 pause 1230" 已成功刪除。
+285 start now 2026-11-24T11:03:20.3597341+08:00
+fb_night7 start 2026-11-24T11:03:20.6214603+08:00
+成功: 排程工作 "NUC140 pause 1230" 已成功建立。
+run fb_exam3d_q2 2026-11-24T11:03:21.5378883+08:00
+bot restarted fb_exam3d_q2 2026-11-24T11:26:23.8800389+08:00
+done fb_exam3d_q2 2026-11-24T11:26:34.5942098+08:00
+run fb_exam3e_q2 2026-11-24T11:26:35.5074293+08:00
+bot restarted fb_exam3e_q2 2026-11-24T12:16:01.1796804+08:00
+done fb_exam3e_q2 2026-11-24T12:16:14.0876379+08:00
+run fb_exam3e_r9 2026-11-24T12:16:15.0750536+08:00
+bot restarted fb_exam3e_r9 2026-11-24T12:55:43.1724220+08:00
+done fb_exam3e_r9 2026-11-24T12:55:55.9716576+08:00
+run fb_exam3e_q3 2026-11-24T12:55:56.8050086+08:00
+done fb_exam3e_q3 2026-11-24T14:23:14.6815766+08:00
+run fb_exam3b_r6 2026-11-24T14:23:15.6812041+08:00
+bot restarted fb_exam3b_r6 2026-11-24T15:22:43.3945690+08:00
+done fb_exam3b_r6 2026-11-24T15:22:55.6028245+08:00
+run fb_exam3a_q1 2026-11-24T15:22:56.5115052+08:00
+bot restarted fb_exam3a_q1 2026-11-24T15:54:28.5586088+08:00
+done fb_exam3a_q1 2026-11-24T15:54:43.4560961+08:00
+run fb_exam3a_r7 2026-11-24T15:54:44.4627501+08:00
+paused 2026-11-24T16:26:57.9977487+08:00
+resumed 2026-11-24T19:18:10.6076533+08:00
+286 newq start 2026-11-24T19:18:11.2949641+08:00
+286 keil exam3f_catch_ref ok=True errors=0
+286 sim exam3f_catch_ref: P1=15 P2=20 P3=15 P4=20 P5=15 P6=5 EX=10 total=100/100
+run fb_exam3f_r1 2026-11-24T19:18:22.6735784+08:00
+bot restarted fb_exam3f_r1 2026-11-24T19:52:05.5415697+08:00
+done fb_exam3f_r1 2026-11-24T19:52:17.8467662+08:00
+run fb_exam3f_q1 2026-11-24T19:52:18.8481233+08:00
+bot restarted fb_exam3f_q1 2026-11-24T20:12:38.9282595+08:00
+done fb_exam3f_q1 2026-11-24T20:12:51.5211695+08:00
+286 newq end 2026-11-24T20:12:51.5455892+08:00
+fb_night7 start 2026-11-24T20:12:51.8737920+08:00
+成功: 排程工作 "NUC140 pause 1230" 已成功建立。
+skip fb_exam3d_q2 (exists)
+skip fb_exam3e_q2 (exists)
+skip fb_exam3e_r9 (exists)
+skip fb_exam3e_q3 (exists)
+skip fb_exam3b_r6 (exists)
+skip fb_exam3a_q1 (exists)
+skip fb_exam3a_r7 (exists)
+run fb_exam3c_q1 2026-11-24T20:12:54.9025682+08:00
+done fb_exam3c_q1 2026-11-24T20:38:37.3848529+08:00
+run fb_exam3c_r6 2026-11-24T20:38:38.5624568+08:00
+done fb_exam3c_r6 2026-11-24T21:54:48.8273405+08:00
+run fb_exam3d_q3 2026-11-24T21:54:49.8291575+08:00
+bot restarted fb_exam3d_q3 2026-11-24T22:20:37.4122601+08:00
+done fb_exam3d_q3 2026-11-24T22:20:48.1711795+08:00
+fb_night7 end 2026-11-24T22:20:48.1965698+08:00
+paused 2026-11-25T00:59:42.2130256+08:00
+resumed 2026-11-25T02:59:33.6147746+08:00
+fb_night7 start 2026-11-25T02:59:34.3577309+08:00
+成功: 排程工作 "NUC140 pause 1230" 已成功建立。
+skip fb_exam3d_q2 (exists)
+skip fb_exam3e_q2 (exists)
+skip fb_exam3e_r9 (exists)
+skip fb_exam3e_q3 (exists)
+skip fb_exam3b_r6 (exists)
+skip fb_exam3a_q1 (exists)
+skip fb_exam3a_r7 (exists)
+skip fb_exam3c_q1 (exists)
+skip fb_exam3c_r6 (exists)
+skip fb_exam3d_q3 (exists)
+fb_night7 end 2026-11-25T02:59:37.9467755+08:00
+fix9 start 2026-11-25T11:31:59.5181984+08:00
+fix9 rule: e_q2_item4(UART RESUME)=0 (want 0)  t_bad(since 自動恢復)=1 (want 1)  t_char(字元指令)=0 (want 0)  ref_e=1 (want 0)
+fix9 keil exam3d_pong_ref.c ok=True
+fix9 keil exam3f_catch_ref.c ok=True
+fix9 FAILED: restored
+fix9 start 2026-11-25T11:33:55.0362699+08:00
+fix9 rule: e_q2_item4=0(0) t_bad=1(1) t_bad2 helper=1(1) t_good now_ms=0(0) t_char=0(0) ref_e=0(0) all_refs=0(0)
+fix9 keil exam3d_pong_ref.c ok=True
+fix9 keil exam3f_catch_ref.c ok=True
+fix9 end ok 2026-11-25T11:34:01.4643616+08:00
+288 parse errors=0 name=fb_exam3e_q4
+289 newq G: keil ok=True sim: P1=15 P2=20 P3=15 P4=20 P5=15 P6=5 EX=10 total=100/100
+289 G added to queue
+paused 2026-11-25T12:30:01.1066762+08:00
+resumed 2026-11-25T13:19:50.3277594+08:00
+fb_queue start 2026-11-25T13:19:51.0153516+08:00
+成功: 排程工作 "NUC140 pause 1230" 已成功建立。
+run fb_exam3e_q4 2026-11-25T13:19:51.9364712+08:00
+bot restarted fb_exam3e_q4 2026-11-25T13:41:13.2412359+08:00
+done fb_exam3e_q4 2026-11-25T13:41:26.3714002+08:00
+run fb_exam3g_q1 2026-11-25T13:41:27.2706202+08:00
+bot restarted fb_exam3g_q1 2026-11-25T14:05:51.2926873+08:00
+done fb_exam3g_q1 2026-11-25T14:06:01.6475559+08:00
+run fb_exam3e_r10 2026-11-25T14:06:02.8966726+08:00
+done fb_exam3e_r10 2026-11-25T15:43:46.0269277+08:00
+run fb_exam3g_r1 2026-11-25T15:43:46.9718601+08:00
+done fb_exam3g_r1 2026-11-25T16:31:49.4101640+08:00
+run fb_exam3e_q5 2026-11-25T16:31:50.4083777+08:00
+bot restarted fb_exam3e_q5 2026-11-25T16:53:25.1766441+08:00
+done fb_exam3e_q5 2026-11-25T16:53:38.5113200+08:00
+run fb_exam3a_r7 2026-11-25T16:53:39.5887422+08:00
+bot restarted fb_exam3a_r7 2026-11-25T17:40:08.2799804+08:00
+paused 2026-11-25T20:41:59.7526034+08:00
+paused 2026-11-25T20:45:32.5170683+08:00
+paused 2026-11-25T20:45:39.7163126+08:00
+resumed 2026-11-25T20:46:15.6316094+08:00
+fb_queue start 2026-11-25T20:46:16.2699208+08:00
+成功: 排程工作 "NUC140 pause 1230" 已成功建立。
+run fb_exam3f_q2 2026-11-25T20:46:17.3865134+08:00
+paused 2026-11-25T20:47:31.5697853+08:00
+resumed 2026-11-25T21:05:31.5986280+08:00
+fix10 start 2026-11-25T21:05:32.3329311+08:00
+fix10 keil exam3a_brick_ref.c ok=True errors=0
+fix10 keil exam3b_piano_ref.c ok=True errors=0
+fix10 keil exam3c_safe_ref.c ok=True errors=0
+fix10 keil exam3d_pong_ref.c ok=True errors=0
+fix10 keil exam3e_runner_ref.c ok=True errors=0
+fix10 keil exam3f_catch_ref.c ok=True errors=0
+fix10 keil exam3g_link_ref.c ok=True errors=0
+fix10 keil exam3h_1a2b_ref.c ok=True errors=0
+fix10 keil exam3i_duel_ref.c ok=True errors=0
+fix10 keil verified_5.c ok=True errors=0
+fix10 hint 1A2B present: True
+fix10 sim exam3i_duel_ref.c: A1=10 A2=15 A3=20 A4=20 A5=15 A6=10 EX=10 total=100/100
+fix10 sim exam3h_1a2b_ref.c: P1=15 P2=15 P3=20 P4=15 P5=20 P6=5 EX=10 total=100/100
+fix10 sim exam3g_link_ref.c: P1=15 P2=20 P3=15 P4=20 P5=15 P6=5 EX=10 total=100/100
+fix10 sim exam3f_catch_ref.c: P1=15 P2=20 P3=15 P4=20 P5=15 P6=5 EX=10 total=100/100
+fix10 sim exam3e_runner_ref.c: P1=15 P2=20 P3=15 P4=20 P5=15 P6=5 EX=10 total=100/100
+fix10 sim exam3d_pong_ref.c: A1=5 A2=5 A3=20 A4=10 A5=10 A6=10 B1=20 B2=20 total=100/100
+fix10 end ok, H queued first 2026-11-25T21:06:19.7401633+08:00
+fb_queue start 2026-11-25T21:06:20.0057945+08:00
+成功: 排程工作 "NUC140 pause 1230" 已成功建立。
+run fb_exam3i_q1 2026-11-25T21:06:21.0017258+08:00
+paused 2026-11-25T21:11:53.2426730+08:00
+resumed 2026-11-25T21:23:16.8621775+08:00
+fix10b start 2026-11-25T21:23:17.5849914+08:00
+fix10b keil exam3a_brick_ref.c ok=True errors=0
+fix10b keil exam3b_piano_ref.c ok=True errors=0
+fix10b keil exam3c_safe_ref.c ok=True errors=0
+fix10b keil exam3d_pong_ref.c ok=True errors=0
+fix10b keil exam3e_runner_ref.c ok=True errors=0
+fix10b keil exam3f_catch_ref.c ok=True errors=0
+fix10b keil exam3g_link_ref.c ok=True errors=0
+fix10b keil exam3h_1a2b_ref.c ok=True errors=0
+fix10b keil exam3i_duel_ref.c ok=True errors=0
+fix10b keil verified_5.c ok=True errors=0
+fix10b keil rgb_test ok=True errors=0
+fix10b hint RGB present: True
+fix10b sim exam3i_duel_ref.c: A1=10 A2=15 A3=20 A4=20 A5=15 A6=10 EX=10 total=100/100
+fix10b sim exam3h_1a2b_ref.c: P1=15 P2=15 P3=20 P4=15 P5=20 P6=5 EX=10 total=100/100
+fix10b sim exam3e_runner_ref.c: P1=15 P2=20 P3=15 P4=20 P5=15 P6=5 EX=10 total=100/100
+fix10b sim exam3d_pong_ref.c: A1=5 A2=5 A3=20 A4=10 A5=10 A6=10 B1=20 B2=20 total=100/100
+fix10b end ok 2026-11-25T21:24:00.4997517+08:00
+fb_queue start 2026-11-25T21:24:00.7707378+08:00
+成功: 排程工作 "NUC140 pause 1230" 已成功建立。
+run fb_exam3i_r1 2026-11-25T21:24:01.9313547+08:00
+paused 2026-11-25T21:48:54.8941450+08:00
+paused 2026-11-25T22:07:46.9667478+08:00
+resumed 2026-11-26T00:51:38.1632940+08:00
+fb_queue start 2026-11-26T00:51:38.8896055+08:00
+成功: 排程工作 "NUC140 pause 1230" 已成功建立。
+run fb_exam3h_q1 2026-11-26T00:51:40.0174617+08:00
+bot restarted fb_exam3h_q1 2026-11-26T01:33:30.8439948+08:00
+done fb_exam3h_q1 2026-11-26T01:33:40.8062700+08:00
+run fb_exam3h_r1 2026-11-26T01:33:41.9529722+08:00
+paused 2026-11-26T01:36:08.0862509+08:00
+resumed 2026-11-26T02:03:01.9117912+08:00
+fb_queue start 2026-11-26T02:03:02.5824621+08:00
+成功: 排程工作 "NUC140 pause 1230" 已成功建立。
+run fb_exam3f_q2 2026-11-26T02:03:03.7803264+08:00
+bot restarted fb_exam3f_q2 2026-11-26T02:27:29.0431622+08:00
+done fb_exam3f_q2 2026-11-26T02:27:41.7565396+08:00
+run fb_exam3g_q2 2026-11-26T02:27:42.7875735+08:00
+done fb_exam3g_q2 2026-11-26T02:55:46.8719457+08:00
+run fb_exam3a_q2 2026-11-26T02:55:48.1321076+08:00
+bot restarted fb_exam3a_q2 2026-11-26T03:51:30.1831521+08:00
+done fb_exam3a_q2 2026-11-26T03:51:45.5065503+08:00
+run fb_exam3b_q2 2026-11-26T03:51:46.8014346+08:00
+done fb_exam3b_q2 2026-11-26T04:15:03.3057402+08:00
+run fb_exam3c_q2 2026-11-26T04:15:04.3925185+08:00
+bot restarted fb_exam3c_q2 2026-11-26T04:43:28.6138441+08:00
+done fb_exam3c_q2 2026-11-26T04:43:38.6566193+08:00
+fb_queue: past 11/26/2026 10:45:00, no new run
+fb_queue end 2026-11-26T10:53:39.1490018+08:00
+292 newq J: keil ok=True sim: A1=10 A2=15 A3=20 A4=20 A5=15 A6=10 EX=10 total=100/100
+292 J added to queue
+paused 2026-11-26T12:30:01.4131604+08:00
+resumed 2026-11-26T16:41:34.8941479+08:00
+fb_queue start 2026-11-26T16:41:35.6202214+08:00
+成功: 排程工作 "NUC140 pause 1230" 已成功建立。
+run fb_exam3i_q1 2026-11-26T16:41:36.6162757+08:00
+bot restarted fb_exam3i_q1 2026-11-26T18:03:45.0623442+08:00
+done fb_exam3i_q1 2026-11-26T18:03:55.0854355+08:00
+run fb_exam3i_r1 2026-11-26T18:03:56.2179873+08:00
+paused 2026-11-26T20:29:50.0284341+08:00
+resumed 2026-11-27T02:18:21.3213601+08:00
+fix11 start 2026-11-27T02:18:22.1983300+08:00
+fix11 keil exam3a_brick_ref.c ok=True
+fix11 keil exam3b_piano_ref.c ok=True
+fix11 keil exam3c_safe_ref.c ok=True
+fix11 keil exam3d_pong_ref.c ok=True
+fix11 keil exam3e_runner_ref.c ok=True
+fix11 keil exam3f_catch_ref.c ok=True
+fix11 keil exam3g_link_ref.c ok=True
+fix11 keil exam3h_1a2b_ref.c ok=True
+fix11 keil exam3i_duel_ref.c ok=True
+fix11 keil exam3j_hue_ref.c ok=True
+fix11 keil verified_5.c ok=True
+fix11 sim exam3i_duel_ref.c: A1=10 A2=15 A3=20 A4=20 A5=15 A6=10 EX=10 total=100/100
+fix11 sim exam3h_1a2b_ref.c: P1=15 P2=15 P3=20 P4=15 P5=20 P6=5 EX=10 total=100/100
+fix11 sim exam3g_link_ref.c: P1=15 P2=20 P3=15 P4=20 P5=15 P6=5 EX=10 total=100/100
+fix11 sim exam3e_runner_ref.c: P1=15 P2=20 P3=15 P4=20 P5=15 P6=5 EX=10 total=100/100
+fix11 sim exam3j_hue_ref.c: A1=10 A2=15 A3=20 A4=20 A5=15 A6=10 EX=10 total=100/100
+fix11 end ok 2026-11-27T02:19:12.6947075+08:00
+294 threads override ok=True
+fb_queue start 2026-11-27T02:19:15.8750977+08:00
+成功: 排程工作 "NUC140 pause 1230" 已成功建立。
+run fb_exam3i_r1 2026-11-27T02:19:16.9013312+08:00
+tick: removed scheduled pause 1230 2026-11-27T03:12:49.4389280+08:00
+bot restarted fb_exam3i_r1 2026-11-27T04:38:59.6781262+08:00
+done fb_exam3i_r1 2026-11-27T04:39:09.4093433+08:00
+run fb_exam3i_q2 2026-11-27T04:39:10.5478876+08:00
+bot restarted fb_exam3i_q2 2026-11-27T06:05:44.0023864+08:00
+done fb_exam3i_q2 2026-11-27T06:05:54.0140178+08:00
+run fb_exam3j_q1 2026-11-27T06:05:55.2709801+08:00
+bot restarted fb_exam3j_q1 2026-11-27T06:46:51.2612597+08:00
+done fb_exam3j_q1 2026-11-27T06:47:01.7296362+08:00
+run fb_exam3k_q1 2026-11-27T06:47:02.8556724+08:00
+bot restarted fb_exam3k_q1 2026-11-27T08:04:26.3834063+08:00
+done fb_exam3k_q1 2026-11-27T08:04:38.3999082+08:00
+run fb_exam3l_q1 2026-11-27T08:04:39.4229589+08:00
+bot restarted fb_exam3l_q1 2026-11-27T09:55:34.7068856+08:00
+done fb_exam3l_q1 2026-11-27T09:55:44.9542520+08:00
+run fb_exam3m_q1 2026-11-27T09:55:46.0571738+08:00
+bot restarted fb_exam3m_q1 2026-11-27T10:56:24.5621421+08:00
+done fb_exam3m_q1 2026-11-27T10:56:34.9179367+08:00
+fb_queue: past 11/27/2026 10:45:00, no new run
+fb_queue end 2026-11-27T10:56:34.9482103+08:00
+fix13 keil exam3a_brick_ref.c ok=True
+fix13 keil exam3b_piano_ref.c ok=True
+fix13 keil exam3c_safe_ref.c ok=True
+fix13 keil exam3d_pong_ref.c ok=True
+fix13 keil exam3e_runner_ref.c ok=True
+fix13 keil exam3f_catch_ref.c ok=True
+fix13 keil exam3g_link_ref.c ok=True
+fix13 keil exam3h_1a2b_ref.c ok=True
+fix13 keil exam3i_duel_ref.c ok=True
+fix13 keil exam3j_hue_ref.c ok=True
+fix13 keil exam3k_relay_ref.c ok=True
+fix13 keil exam3l_flow_ref.c ok=True
+fix13 keil exam3m_beacon_ref.c ok=True
+fix13 keil board_selftest_e3.c ok=True
+fix13 sim exam3i_duel_ref.c: A1=10 A2=15 A3=20 A4=20 A5=15 A6=10 EX=10 total=100/100
+fix13 sim exam3e_runner_ref.c: P1=15 P2=20 P3=15 P4=20 P5=15 P6=5 EX=10 total=100/100
+fix13 sim exam3j_hue_ref.c: A1=10 A2=15 A3=20 A4=20 A5=15 A6=10 EX=10 total=100/100
+fix13 end ok 2026-11-27T10:57:26.5282096+08:00
+fb_queue start 2026-11-27T10:57:27.2348437+08:00
+run fb_exam3j_r1 2026-11-27T10:57:28.1992642+08:00
+bot restarted fb_exam3j_r1 2026-11-27T12:36:28.4205663+08:00
+done fb_exam3j_r1 2026-11-27T12:36:38.3524042+08:00
+fix14 keil exam3l_flow_ref.c ok=True
+fix14 keil exam3i_duel_ref.c ok=True
+fix14 eeprom rule ok=True
+fix14 end ok 2026-11-27T12:36:46.3411119+08:00
+run fb_exam3i_q3 2026-11-27T12:36:47.2091320+08:00

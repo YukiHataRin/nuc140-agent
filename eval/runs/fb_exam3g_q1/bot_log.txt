@@ -1,0 +1,14 @@
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "13:41:35"}
+{"event": "feedback", "item": 1, "round": 0, "stage": "P1", "pass": true, "msg": "", "min": 4.5}
+{"event": "feedback", "item": 2, "round": 0, "stage": "P2", "pass": true, "msg": "", "min": 6.3}
+{"event": "feedback", "item": 3, "round": 0, "stage": "P3", "pass": true, "msg": "", "min": 8.3}
+{"event": "feedback", "item": 4, "round": 0, "stage": "P4", "pass": false, "msg": "斷線（uart_rx_age() > 2000）時立刻解除警報、LED 全暗（NoLink）；門檻預設 80，按鍵 1 減 5、按鍵 2 加 5，限制在 50～95（75：78/77 警報 False）", "min": 10.5}
+{"event": "feedback", "item": 4, "round": 1, "stage": "P4", "pass": false, "msg": "斷線（uart_rx_age() > 2000）時立刻解除警報、LED 全暗（NoLink）；門檻預設 80，按鍵 1 減 5、按鍵 2 加 5，限制在 50～95（75：78/77 警報 False）", "min": 12.2}
+{"event": "feedback", "item": 4, "round": 2, "stage": "P4", "pass": false, "msg": "斷線（uart_rx_age() > 2000）時立刻解除警報、LED 全暗（NoLink）；門檻預設 80，按鍵 1 減 5、按鍵 2 加 5，限制在 50～95（75：78/77 警報 False）", "min": 14.6}
+{"event": "feedback", "item": 4, "round": 3, "stage": "P4", "pass": false, "msg": "門檻預設 80，按鍵 1 減 5、按鍵 2 加 5，限制在 50～95（75：78/77 警報 True）", "min": 16.9}
+{"event": "feedback", "item": 5, "round": 0, "stage": "P5", "pass": true, "msg": "", "min": 19.3}
+{"event": "feedback", "item": 6, "round": 0, "stage": "P6", "pass": true, "msg": "", "min": 21.8}
+{"event": "feedback", "item": 7, "round": 0, "stage": "EX", "pass": true, "msg": "", "min": 24.2}
+{"event": "end", "min": 24.2}
+{"event": "start", "items": ["P1", "P2", "P3", "P4", "P5", "P6", "EX"], "t": "14:05:51"}
+{"event": "end", "min": 0.1}
