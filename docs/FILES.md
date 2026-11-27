@@ -1,4 +1,4 @@
-# 檔案來源
+﻿# 檔案來源
 
 本表中的原位置以 NUC140_Offline_AI 為基準。課堂資料來自上一層課程工作區。
 
@@ -25,16 +25,16 @@
 
 - agent/Ask2.ps1（personal identifier）
 - agent/rules.txt（personal identifier）
-- course/lab4/D1481815微處理機實習結報_Lab4.pdf（personal identifier）
-- course/lab5/D1481815微處理機實習結報_Lab5.pdf（personal identifier）
-- course/lab6/D1481815微處理機實習結報_Lab6.pdf（personal identifier）
-- course/lab7/D1481815微處理機實習結報_Lab7.pdf（personal identifier）
-- course/lab8/D1481815***_Lab8.pdf（personal identifier）
-- course/lab8/D1481815微處理機實習簡報_Lab8.pptx（personal identifier）
-- course/lab8/D1481815微處理機實習簡報_Lab8_圖表版.pptx（personal identifier）
-- course/lab8/D1481815微處理機實習簡報_Lab8_手冊圖解版.pptx（personal identifier）
-- course/lab9/D1481815微處理機實習簡報_Lab9.pptx（personal identifier）
-- course/第一次上機考_2026/手打練習/01_A1237/D1481815_***/main.c（personal identifier）
+- course/lab4/[學號已遮蔽]微處理機實習結報_Lab4.pdf（personal identifier）
+- course/lab5/[學號已遮蔽]微處理機實習結報_Lab5.pdf（personal identifier）
+- course/lab6/[學號已遮蔽]微處理機實習結報_Lab6.pdf（personal identifier）
+- course/lab7/[學號已遮蔽]微處理機實習結報_Lab7.pdf（personal identifier）
+- course/lab8/[學號已遮蔽]***_Lab8.pdf（personal identifier）
+- course/lab8/[學號已遮蔽]微處理機實習簡報_Lab8.pptx（personal identifier）
+- course/lab8/[學號已遮蔽]微處理機實習簡報_Lab8_圖表版.pptx（personal identifier）
+- course/lab8/[學號已遮蔽]微處理機實習簡報_Lab8_手冊圖解版.pptx（personal identifier）
+- course/lab9/[學號已遮蔽]微處理機實習簡報_Lab9.pptx（personal identifier）
+- course/第一次上機考_2026/手打練習/01_A1237/[學號已遮蔽]_***/main.c（personal identifier）
 - docs/LCD版面工具.html（personal identifier）
 - docs/題目txt攻略.html（personal identifier）
 - library/assets/my_name.h（personal identifier）
