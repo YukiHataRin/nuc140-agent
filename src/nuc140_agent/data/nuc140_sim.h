@@ -144,9 +144,35 @@ static void sim_check_init(void)
     sim_warn("沒有先呼叫 hal_init() 就使用 HAL（millis/delay_ms/key_*/LED/七段/LCD）；真實板子上 SysTick 還沒啟動，時間不會前進、顯示器也不會掃描");
 }
 
+/* 文字寫入記錄：依 (原始碼行號, 列, x) 彙整，保留最後一次的內容、次數與「不同內容」的個數
+ * （內容會變動 = 多半是顯示數值的 printf）。sim_cur_line 由 sim.py 注入的巨集在呼叫前設定。 */
+#define SIM_MAX_TEXTW 64
+typedef struct { int line, row, x, count, distinct; char text[56]; } sim_textw_t;
+static sim_textw_t sim_textw[SIM_MAX_TEXTW];
+static int sim_ntextw = 0;
+static int sim_cur_line = 0;
+
+static void sim_note_text(int row, int x, const char *s)
+{
+    sim_textw_t *w = NULL;
+    for (int i = 0; i < sim_ntextw; i++)
+        if (sim_textw[i].line == sim_cur_line && sim_textw[i].row == row && sim_textw[i].x == x) { w = &sim_textw[i]; break; }
+    if (!w) {
+        if (sim_ntextw >= SIM_MAX_TEXTW) return;
+        w = &sim_textw[sim_ntextw++];
+        w->line = sim_cur_line; w->row = row; w->x = x; w->count = 0; w->distinct = 0; w->text[0] = 0;
+    }
+    char cut[56];
+    snprintf(cut, sizeof cut, "%s", s);
+    if (w->count == 0 || strcmp(cut, w->text) != 0) { if (w->distinct < 99) w->distinct++; }
+    strcpy(w->text, cut);
+    w->count++;
+}
+
 static void sim_hook_text(int row, int x, const char *s)
 {
     char buf[400];
+    sim_note_text(row, x, s);
     int len = (int)strlen(s);
     int avail = x < SIM_LCD_W - 5 ? (SIM_LCD_W - 5 - x + 5) / 6 : 0;   /* 對應 lcd_text_px 的迴圈條件 x < LCD_W - 5 */
     if (row < 0 || row > 7) {
@@ -469,6 +495,13 @@ static void sim_output(const char *exit_kind)
     for (int i = 0; i < sim_nevents; i++) fprintf(sim_out, "%s%s", i ? "," : "", sim_events[i].json);
     fprintf(sim_out, "],\"snapshots\":[");
     for (int i = 0; i < sim_nsnap_out; i++) fprintf(sim_out, "%s%s", i ? "," : "", sim_snap_out[i]);
+    fprintf(sim_out, "],\"text_writes\":[");
+    for (int i = 0; i < sim_ntextw; i++) {
+        char esc[160];
+        sim_json_escape(sim_textw[i].text, esc, sizeof esc);
+        fprintf(sim_out, "%s{\"line\":%d,\"row\":%d,\"x\":%d,\"text\":\"%s\",\"count\":%d,\"distinct\":%d}",
+                i ? "," : "", sim_textw[i].line, sim_textw[i].row, sim_textw[i].x, esc, sim_textw[i].count, sim_textw[i].distinct);
+    }
     fprintf(sim_out, "]}\n");
     fflush(sim_out);
     exit(0);

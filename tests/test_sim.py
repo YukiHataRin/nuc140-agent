@@ -402,3 +402,22 @@ def test_lcd_clear_row_clears_only_that_row():
             '    lcd_clear_row(1);\n    lcd_printf(1, 0, "KEY %d", 5);\n    lcd_update();')
     s = run_sim(prog(body), duration_ms=50).snap_at(50)
     assert s["lcd"][1].strip() == "KEY 5" and s["lcd"][2].strip() == "KEEP"          # 舊字不會疊在新字後面
+
+
+def test_text_writes_record_source_line_row_and_distinct():
+    app = ('#include "nuc140_hal.h"\n'                       # 第 1 行
+           'int main(void)\n'                                # 2
+           '{\n'                                             # 3
+           '    hal_init();\n'                               # 4
+           '    lcd_text(0, 0, "TITLE");\n'                  # 5
+           '    for (int i = 0; i < 3; i++) {\n'             # 6
+           '        lcd_printf(4, 0, "N=%d", i);\n'          # 7
+           '        lcd_update();\n'
+           '        delay_ms(100);\n'
+           '    }\n'
+           '    for (;;) delay_ms(10);\n'
+           '}\n')
+    r = run_sim(app, duration_ms=500)
+    byline = {w["line"]: w for w in r.text_writes}
+    assert byline[5]["row"] == 0 and byline[5]["text"] == "TITLE" and byline[5]["distinct"] == 1
+    assert byline[7]["row"] == 4 and byline[7]["count"] == 3 and byline[7]["distinct"] == 3 and byline[7]["text"] == "N=2"

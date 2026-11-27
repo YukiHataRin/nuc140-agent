@@ -145,7 +145,7 @@ DERIVED_NOTE = ("（以上期望由需求規格推導；若你確信程式符合
                 "請維持原本正確的部分，只修改確實不符的地方）")
 
 
-def verify_feedback(failures: list[str], result, derived: bool = False) -> str:
+def verify_feedback(failures: list[str], result, derived: bool = False, plan: "spec.Plan | None" = None) -> str:
     """把模擬失敗項目與結束時的畫面摘要，組成回饋給模型的訊息。
 
     failures 只放真正失敗的項目；derived=True 表示其中有由需求規格推導的檢查，會加註一句提醒。"""
@@ -158,7 +158,9 @@ def verify_feedback(failures: list[str], result, derived: bool = False) -> str:
     lines += [f"{i}. {f}" for i, f in enumerate(failures, 1)]
     if derived:
         lines.append(DERIVED_NOTE)
-    hints = hints_for(failures)
+    hints = spec.site_hints(plan, result, failures)           # 先放「指到哪一行程式碼」的具體指示
+    hints += [h for h in hints_for(failures) if h not in hints]
+    hints = hints[:MAX_HINTS + 3]
     if hints:
         lines += ["", "具體做法："] + [f"- {h}" for h in hints]
     lines += ["", "模擬結束時的畫面摘要："] + spec.snapshot_summary(snap)
@@ -271,7 +273,7 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
         cands.append((len(failures), app_code, main_c, failures))
         last_output = "模擬驗證未通過：\n" + "\n".join(failures)
         log(f"  模擬驗證發現 {len(failures)} 個問題，回饋給模型")
-        messages.append({"role": "user", "content": verify_feedback(failures, result, derived=bool(plan_failures))})
+        messages.append({"role": "user", "content": verify_feedback(failures, result, derived=bool(plan_failures), plan=plan)})
     if cands:                                      # 用完輪數：輸出「能編譯且失敗項最少」的那一版（同分取較新的），而不是最後一版
         best = min(enumerate(cands), key=lambda t: (t[1][0], -t[0]))[1]
         if best[1] != app_code:

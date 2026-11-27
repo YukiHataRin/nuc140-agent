@@ -827,6 +827,60 @@ def _check_moves(c: Check, result) -> str | None:
     return None
 
 
+def site_hints(plan: "Plan | None", result, failures: list[str]) -> list[str]:
+    """LCD 列號／多餘文字的「指到哪一行程式碼」的修改指示。
+
+    模擬器記錄每個 lcd_text／lcd_printf 呼叫在 app.c 的行號、列號與內容；這裡對照需求規格
+    （數值該顯示在哪一列、哪些固定文字在哪一列），指出哪一行呼叫的列號錯了、哪一行放了需求沒要求的文字。
+    只有在對應的 LCD 檢查真的失敗時才提示；沒有規格或沒有記錄時回傳空清單。
+    """
+    writes = [w for w in (getattr(result, "text_writes", None) or []) if isinstance(w, dict)]
+    spec = (plan.spec if plan is not None else None) or {}
+    if not writes or not spec:
+        return []
+    fail_text = "\n".join(failures)
+
+    def row_failed(row: int) -> bool:
+        return f"LCD 第 {row + 1} 行" in fail_text
+
+    wanted_static = {(int(t["row"]), str(t["text"]).strip().lower()) for t in spec.get("static_texts", [])
+                     if isinstance(t, dict) and "row" in t and "text" in t}
+    hints: list[str] = []
+    used_lines: set[int] = set()
+
+    def say(line: int, msg: str) -> None:
+        if line not in used_lines:
+            used_lines.add(line)
+            hints.append(msg)
+
+    vrow = spec.get("lcd_value_row", -1)
+    if isinstance(vrow, int) and vrow >= 0 and row_failed(vrow):
+        for w in writes:                                           # 會變動的內容（printf 數值）寫錯列
+            if w.get("distinct", 1) >= 2 and w["row"] != vrow:
+                say(w["line"], f"app.c 第 {w['line']} 行把會變動的數值（例如「{w['text']}」）寫在第 {w['row'] + 1} 行"
+                               f"（row {w['row']}），需求要求顯示在第 {vrow + 1} 行，請把那個呼叫的第一個參數改成 {vrow}。")
+        for w in writes:                                           # 數值列被別的固定文字佔走
+            if w["row"] == vrow and w.get("distinct", 1) < 2 and (vrow, w["text"].strip().lower()) not in wanted_static:
+                say(w["line"], f"app.c 第 {w['line']} 行在第 {vrow + 1} 行（row {vrow}）寫了需求沒有要求的文字"
+                               f"「{w['text']}」，這一行只能顯示數值，請刪掉那行呼叫（不要自己加說明文字）。")
+    for t in spec.get("static_texts", []):
+        if not isinstance(t, dict) or "row" not in t or "text" not in t or not row_failed(int(t["row"])):
+            continue
+        row, text = int(t["row"]), str(t["text"])
+        for w in writes:
+            if text.strip().lower() in w["text"].lower() and w["row"] != row:
+                say(w["line"], f"app.c 第 {w['line']} 行把「{text}」寫在第 {w['row'] + 1} 行（row {w['row']}），"
+                               f"需求要求第 {row + 1} 行，請把第一個參數改成 {row}。")
+    if hints:                                                      # 已經有 LCD 問題時，順便列出所有「需求沒要求」的靜態文字
+        extra = [w for w in writes if w.get("distinct", 1) < 2 and w["line"] not in used_lines
+                 and (w["row"], w["text"].strip().lower()) not in wanted_static
+                 and not (isinstance(vrow, int) and w["row"] == vrow)]
+        for w in extra[:3]:
+            say(w["line"], f"app.c 第 {w['line']} 行的「{w['text']}」是需求沒有要求的提示文字，請刪除；"
+                           "需求沒提到的行保持空白，不要加操作說明。")
+    return hints
+
+
 def evaluate(plan: Plan, result) -> list[str]:
     """逐項檢查，回傳失敗訊息（繁體中文）；全過回傳空清單。"""
     if getattr(result, "exit", "ok") == "compile_error":

@@ -739,3 +739,37 @@ def test_lit_and_moves_prefer_graphic_only_fields():
     plan2 = Plan(duration_ms=2000, checks=[
         Check(at_ms=2000, kind="lcd_moves", from_ms=250, to_ms=1750, axis="horizontal", min_range_px=20)])
     assert evaluate(plan2, res) == []                                    # 圖形重心有移動（x 從 15 到 45）
+
+
+# ---------------------------------------------------------------- 列號問題：指到哪一行程式碼的修改指示
+def _tw(line, row, text, distinct=1, x=0, count=1):
+    return {"line": line, "row": row, "x": x, "text": text, "count": count, "distinct": distinct}
+
+
+def _plan_counter():
+    sp = {"behavior": "counter", "lcd_value_row": 2, "lcd_value_template": "", "seg": "value", "trigger_key": 1,
+          "static_texts": [{"row": 0, "text": "BUTTON COUNT"}]}
+    return Plan(duration_ms=3000, keys=[(500, 1)], checks=[], spec=sp)
+
+
+def test_site_hints_point_to_wrong_row_and_extra_text_lines():
+    from nuc140_agent.sim import SimResult
+    res = SimResult(exit="ok", duration_ms=3000, text_writes=[
+        _tw(7, 0, "BUTTON COUNT"), _tw(8, 2, "Press 1 to toggle LED0"), _tw(15, 4, "Count: 3", distinct=3, count=3)])
+    fails = ["第 1800ms：預期 LCD 第 3 行的數字是 2，實際第 3 行是「PRESS 1 TO TOGGLE LED」"]
+    hs = spec.site_hints(_plan_counter(), res, fails)
+    text = "\n".join(hs)
+    assert "app.c 第 15 行" in text and "第 5 行" in text and "改成 2" in text         # 數值寫在 row 4，要改成 row 2
+    assert "app.c 第 8 行" in text and "需求沒有要求的文字" in text and "Press 1 to toggle LED0" in text
+    assert "app.c 第 7 行" not in text                                                  # 要求的標題文字不能被點名
+
+
+def test_site_hints_static_text_on_wrong_row_and_silence_without_failure():
+    from nuc140_agent.sim import SimResult
+    sp = {"static_texts": [{"row": 0, "text": "KEY PRESSED"}], "lcd_value_row": -1}
+    plan = Plan(duration_ms=1000, spec=sp)
+    res = SimResult(exit="ok", duration_ms=1000, text_writes=[_tw(6, 2, "KEY PRESSED")])
+    hs = spec.site_hints(plan, res, ["第 300ms：預期 LCD 第 1 行包含「KEY PRESSED」，實際第 1 行是空白"])
+    assert len(hs) == 1 and "app.c 第 6 行" in hs[0] and "改成 0" in hs[0]
+    assert spec.site_hints(plan, res, ["與 LCD 列無關的失敗"]) == []                     # 沒有對應的 LCD 失敗就不提示
+    assert spec.site_hints(None, res, ["x"]) == [] and spec.site_hints(plan, SimResult("ok", 1), ["x"]) == []

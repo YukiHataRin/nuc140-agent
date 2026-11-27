@@ -86,7 +86,15 @@ def _build(app_src: str) -> tuple[str, int]:
         raise ValueError("nuc140_sim.h 沒有 @@SIM:runtime 區塊")
     # 只清掉 include 那一行的內容、保留換行，使用者程式的行號才不會改變
     app = INCLUDE_RE.sub("", app_src).rstrip("\n")
-    head = hal_sim.rstrip("\n") + "\n\n#define main sim_user_main\n"
+    # 記錄「是使用者程式第幾行呼叫了 LCD 文字函式」：用巨集在呼叫前先設 sim_cur_line。
+    # __LINE__ 是合併檔的行號，要扣掉使用者程式前面的行數（@@OFF@@ 於下面代入），才會等於 app.c 的行號。
+    head = (hal_sim.rstrip("\n") + "\n\n#define main sim_user_main\n"
+            "#define SIM_USER_LINE_OFFSET @@OFF@@\n"
+            "#define SIM_AT (sim_cur_line = __LINE__ - SIM_USER_LINE_OFFSET)\n"
+            "#define lcd_text(r, c, s) (SIM_AT, lcd_text((r), (c), (s)))\n"
+            "#define lcd_text_px(r, x, s) (SIM_AT, lcd_text_px((r), (x), (s)))\n"
+            "#define lcd_printf(r, c, ...) (SIM_AT, lcd_printf((r), (c), __VA_ARGS__))\n")
+    head = head.replace("@@OFF@@", str(head.count("\n")))
     text = head + app + "\n\n" + blocks["runtime"]
     return text, head.count("\n")
 
@@ -104,6 +112,8 @@ class SimResult:
     snapshots: list[dict] = field(default_factory=list)   # 欄位見模組說明；lcd_bbox／lcd_cx／lcd_cy 缺少時補 None
     stderr: str = ""
     compile_error: str | None = None
+    # 每個 LCD 文字呼叫（依原始碼行號、列、x 彙整）：{"line","row","x","text"（最後一次內容）,"count","distinct"（不同內容個數）}
+    text_writes: list[dict] = field(default_factory=list)
 
     def snap_at(self, t: int) -> dict | None:
         """取 t（含）之前最近的快照；沒有就回傳 None。"""
@@ -132,6 +142,7 @@ class SimResult:
             snapshots=snaps,
             stderr=d.get("stderr", ""),
             compile_error=d.get("compile_error"),
+            text_writes=list(d.get("text_writes") or []),
         )
 
 
