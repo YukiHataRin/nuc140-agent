@@ -1,0 +1,16 @@
+[project]
+name = "nuc140-agent"
+version = "0.1.0"
+description = "Nu-LB-NUC140 單檔程式碼產生 agent：預先驗證過的 HAL、本機 CPU 小模型、編譯回饋迴圈"
+requires-python = ">=3.11"
+dependencies = ["pillow>=10"]
+
+[project.scripts]
+nuc140 = "nuc140_agent.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pyinstaller>=6"]
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
