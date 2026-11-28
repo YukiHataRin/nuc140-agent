@@ -26,6 +26,7 @@ class GenResult:
     verified: bool = False                 # 模擬驗證有跑且全部通過
     verify_failures: list[str] = field(default_factory=list)
     plan: dict | None = None               # 需求規格（Plan.to_dict()）
+    notes: list[str] = field(default_factory=list)   # 不影響通過與否的提醒（例如繪圖超出螢幕邊緣）
 
 
 def extract_c(reply: str) -> str | None:
@@ -67,6 +68,14 @@ def _sim_unavailable_cls():
         return ()
 
 
+def _soft_notes(result) -> list[str]:
+    try:
+        from .simcheck import soft_notes
+    except ImportError:
+        return []
+    return soft_notes(result)
+
+
 def _generic_checks(result) -> list[str]:
     """通用模擬檢查（simcheck）；simcheck 不存在時只做最基本的結束狀態檢查。"""
     try:
@@ -94,6 +103,9 @@ FIX_HINTS: list[tuple[str, str]] = [
      "要更新同一行的文字，先 lcd_clear_row(row) 清掉舊內容，再 lcd_printf(row, 0, ...) 寫新內容，否則新舊文字會疊在一起。"),
     (r"LED 至少變化", "要「閃爍」就必須在迴圈裡重複 led_toggle()（或 led_write 交替 0xF 與 0）並搭配 delay_ms(200)，"
                       "亮滅各至少兩次以上，不能只亮一下。"),
+    (r"預期七段顯示 0[，,]",
+     "倒數到 0 時七段必須顯示 0：倒數迴圈要包含 0，例如 for (int i = 起始值; i >= 0; i--) { seg7_show(i); delay_ms(1000); }，"
+     "跑完這個迴圈之後才開始閃 LED。"),
     (r"還沒開始", "要等按鍵才開始：用 key_wait() 或 while (key_get() != 1) {} 等到按鍵再開始，開機後七段不要自己變動。"),
     (r"從沒呼叫過? lcd_update|沒有呼叫 lcd_update|最後一次繪圖後", "畫完之後要呼叫 lcd_update()，畫面才會真的更新。"),
     (r"方向.*移動|沒有轉向",
@@ -181,6 +193,7 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
     plan: spec.Plan | None = None
     plan_done = False
     verify_failures: list[str] = []
+    notes: list[str] = []
     seen: set[str] = set()                         # 已經試過的程式（去空白後），偵測模型重複同一個答案
     repeats = 0
     cands: list[tuple[int, str, str, list[str]]] = []      # 能編譯的候選：(失敗項數, app, main, 失敗項)
@@ -262,13 +275,14 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
             log(f"  模擬器發生錯誤（{e}），略過模擬驗證")
             return GenResult(True, app_code, main_c, rounds, last_output, ran_check,
                              plan=plan.to_dict() if plan else None)
+        notes = _soft_notes(result)
         failures = _generic_checks(result)
         plan_failures = spec.evaluate(plan, result) if plan is not None else []
         failures = failures + plan_failures
         if not failures:
             log("  模擬驗證通過")
             return GenResult(True, app_code, main_c, rounds, last_output, ran_check,
-                             verified=True, plan=plan.to_dict() if plan else None)
+                             verified=True, plan=plan.to_dict() if plan else None, notes=notes)
         verify_failures = failures
         cands.append((len(failures), app_code, main_c, failures))
         last_output = "模擬驗證未通過：\n" + "\n".join(failures)
@@ -279,7 +293,7 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
         if best[1] != app_code:
             log(f"  改輸出失敗項最少的一版（{best[0]} 項未通過），最後一輪的版本比較差")
         return GenResult(False, best[1], best[2], rounds, "模擬驗證未通過：\n" + "\n".join(best[3]), ran_check,
-                         verify_failures=best[3], plan=plan.to_dict() if plan else None)
+                         verify_failures=best[3], plan=plan.to_dict() if plan else None, notes=notes)
     return GenResult(False, app_code, main_c, rounds, last_output, ran_check,
                      verify_failures=verify_failures, plan=plan.to_dict() if plan else None)
 

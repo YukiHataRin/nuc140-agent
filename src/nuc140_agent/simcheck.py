@@ -1,6 +1,25 @@
 """不需要理解需求的通用模擬檢查：只看軌跡裡有沒有明顯的錯誤，訊息寫給產碼的模型看。"""
 from .sim import SimResult
 
+# 只提醒、不算失敗的警告：例如方塊滑到邊緣有幾個像素被截掉，在動畫裡很常見，不該逼模型修改。
+# 真的什麼都沒畫出來，需求規格的「圖形亮點」檢查會另外抓到。
+SOFT_PREFIXES = ("有繪圖座標超出",)
+
+
+def _is_soft(msg: str) -> bool:
+    return msg.startswith(SOFT_PREFIXES)
+
+
+def soft_notes(result: SimResult) -> list[str]:
+    """不影響通過與否、只顯示給使用者看的提醒（去重）。"""
+    out: list[str] = []
+    for e in result.events_of("warn"):
+        m = e.get("msg", "")
+        if m and _is_soft(m) and m not in out:
+            out.append(m)
+    return out
+
+
 LCD_IDLE_MS = 500          # 最後這段時間內沒有 lcd_update 且仍有未更新的繪圖，才算「忘了更新」
 
 
@@ -24,7 +43,8 @@ def generic_checks(result: SimResult) -> list[str]:
         return msgs
 
     for e in result.events_of("warn"):
-        add(e.get("msg", ""))
+        if not _is_soft(e.get("msg", "")):
+            add(e.get("msg", ""))
 
     updates = result.events_of("lcd_update")
     last = result.snapshots[-1] if result.snapshots else None

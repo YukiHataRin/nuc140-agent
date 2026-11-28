@@ -628,3 +628,13 @@ def test_exhausted_rounds_with_sim_failures_keeps_fewest_failures(monkeypatch):
     monkeypatch.setattr(genmod, "_generic_checks", lambda result: fails[result.code])
     r = generate("x", chat, None, max_rounds=3, sim_fn=sim_fn, log=lambda *_: None)
     assert not r.ok and r.verify_failures == ["a"] and "led_toggle(2)" in r.app_code     # 第 2 版失敗項最少
+
+
+def test_countdown_zero_hint_and_soft_notes_in_result(monkeypatch):
+    h = genmod.hints_for(["第 62000ms：預期七段顯示 0，實際顯示 1"])
+    assert any("i >= 0" in x for x in h)
+    monkeypatch.setattr(genmod, "_generic_checks", lambda result: [])
+    monkeypatch.setattr(genmod, "_soft_notes", lambda result: ["有繪圖座標超出 128×64 螢幕範圍，被忽略"])
+    r = generate("x", make_chat([fence(GOOD)]), None, sim_fn=lambda a, p: FakeSim([lcd_snap(1000)]),
+                 log=lambda *_: None)
+    assert r.ok and r.verified and r.notes == ["有繪圖座標超出 128×64 螢幕範圍，被忽略"]

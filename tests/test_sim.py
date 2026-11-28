@@ -421,3 +421,13 @@ def test_text_writes_record_source_line_row_and_distinct():
     byline = {w["line"]: w for w in r.text_writes}
     assert byline[5]["row"] == 0 and byline[5]["text"] == "TITLE" and byline[5]["distinct"] == 1
     assert byline[7]["row"] == 4 and byline[7]["count"] == 3 and byline[7]["distinct"] == 3 and byline[7]["text"] == "N=2"
+
+
+def test_clip_warning_is_a_soft_note_not_a_failure():
+    """方塊滑到邊緣被截掉幾個像素很常見：只提醒、不算失敗（也不會被回饋給模型要求修改）。"""
+    from nuc140_agent.simcheck import soft_notes
+    r = run_sim(prog('    lcd_fill_rect(124, 30, 6, 6, 1);\n    lcd_update();\n    for (;;) delay_ms(10);'), duration_ms=100)
+    assert generic_checks(r) == []
+    assert any("超出 128" in m for m in soft_notes(r))
+    r2 = run_sim(prog('    lcd_fill_rect(30, 30, 6, 6, 1);\n    lcd_update();\n    for (;;) delay_ms(10);'), duration_ms=100)
+    assert soft_notes(r2) == []

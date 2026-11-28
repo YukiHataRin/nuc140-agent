@@ -169,6 +169,8 @@ def cmd_gen(args) -> int:
                 print(f"  - {f}")
         elif result.ok:
             print("！模擬驗證被略過（模擬器無法執行）")
+        for n in getattr(result, "notes", None) or []:
+            print(f"！提醒（不影響通過）：{n}")
     if not result.ok:
         if failures and result.main_c:
             print(f"✗ 程式能編譯，但用完輪數仍未通過模擬驗證；失敗項最少的一版已輸出到 {out / 'main.c'} 供參考")
