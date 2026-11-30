@@ -657,3 +657,48 @@ def test_make_plan_fn_reconciles_with_task_text_and_reports_gaps():
     assert plan.spec["motion"] == "bounce_vertical" and plan.adjustments
     assert any("七段" in g for g in plan.gaps) and any("SPEED" in g for g in plan.gaps)
     assert plan.to_dict()["gaps"] == plan.gaps
+
+
+# ---------------------------------------------------------------- 接續修改（使用者給意見）
+
+def test_generate_with_prior_code_and_feedback_starts_from_it():
+    chat = make_chat([fence(GOOD.replace("led_toggle(0)", "led_toggle(1)"))])
+    r = generate("閃爍 LED", chat, None, log=lambda *_: None,
+                 prior_code=GOOD, feedback="應該閃第二顆")
+    assert r.ok and r.rounds == 1
+    msgs = chat.calls[0]
+    assert [m["role"] for m in msgs] == ["system", "user", "assistant", "user"]
+    assert "led_toggle(0)" in msgs[2]["content"]                    # 模型看得到自己上一版
+    assert "應該閃第二顆" in msgs[3]["content"] and "沒被指出有問題的部分保持原樣" in msgs[3]["content"]
+
+
+def test_feedback_message_keeps_earlier_feedback_as_do_not_break():
+    text = genmod.user_feedback_message(["太快", "LCD 少一行"])
+    assert text.index("LCD 少一行") < text.index("太快")             # 這次的在前，先前的列在後面
+    assert "不要改回去" in text
+
+
+def test_generate_feedback_repeat_is_detected():
+    chat = make_chat([fence(GOOD), fence(GOOD.replace("led_toggle(0)", "led_toggle(2)"))])
+    r = generate("閃爍 LED", chat, None, log=lambda *_: None, prior_code=GOOD, feedback="不對")
+    assert r.ok and r.rounds == 2                                   # 第一輪原封不動被擋下，第二輪才改
+
+
+def test_generate_feedback_goes_into_plan_source_text():
+    seen = []
+
+    def plan_fn(t):
+        seen.append(t)
+        return None
+
+    chat = make_chat([fence(GOOD.replace("led_toggle(0)", "led_toggle(3)"))])
+    generate("閃爍 LED", chat, None, log=lambda *_: None, plan_fn=plan_fn,
+             sim_fn=lambda app, plan: (_ for _ in ()).throw(RuntimeError("stop")), prior_code=GOOD,
+             feedback=["TIME UP 要在第 3 行"])
+    assert seen and "閃爍 LED" in seen[0] and "TIME UP 要在第 3 行" in seen[0]
+
+
+def test_generate_without_feedback_is_unchanged():
+    chat = make_chat([fence(GOOD)])
+    generate("閃爍 LED", chat, None, log=lambda *_: None, prior_code=GOOD, feedback=[])
+    assert [m["role"] for m in chat.calls[0]] == ["system", "user"]

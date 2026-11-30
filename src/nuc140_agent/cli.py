@@ -89,7 +89,51 @@ def cmd_gen(args) -> int:
     if not task or not task.strip():
         print("✗ 請提供需求描述（TASK 或 --task-file）")
         return 2
+    return _run(args, task)
 
+
+def cmd_fix(args) -> int:
+    """接續修改：讀取 gen 輸出資料夾裡的 app.c 與 task.txt，把使用者的意見交給模型繼續改。"""
+    out = Path(args.out_dir)
+    app = out / "app.c"
+    if not app.exists():
+        print(f"✗ 找不到 {app}（請先用 `nuc140 gen` 產生，或指定正確的資料夾）")
+        return 2
+    task = args.task
+    if args.task_file:
+        task = _read(args.task_file)
+    if not task and (out / "task.txt").exists():
+        task = (out / "task.txt").read_text(encoding="utf-8")
+    if not task or not task.strip():
+        print(f"✗ 找不到原本的需求描述（{out / 'task.txt'} 不存在），請用 --task 或 --task-file 補上")
+        return 2
+    feedback = args.feedback
+    if args.feedback_file:
+        feedback = _read(args.feedback_file)
+    if not feedback or not feedback.strip():
+        feedback = _ask_feedback("哪裡不對？請說明（直接 Enter 取消）：")
+        if not feedback:
+            print("沒有意見，不做修改")
+            return 0
+    args.out = str(out)
+    history = []
+    if (out / "feedback.txt").exists():           # 先前提過的意見，帶著走，避免改壞已經修好的部分
+        history = [x.strip() for x in (out / "feedback.txt").read_text(encoding="utf-8").split("\n---\n") if x.strip()]
+    return _run(args, task, prior_code=app.read_text(encoding="utf-8"),
+                feedbacks=history + [feedback.strip()])
+
+
+def _ask_feedback(prompt: str) -> str:
+    """互動時向使用者要意見。不是終端機（或輸入結束）就回傳空字串。"""
+    if not sys.stdin.isatty():
+        return ""
+    try:
+        return input(prompt).strip()
+    except EOFError:
+        return ""
+
+
+def _run(args, task: str, prior_code: str | None = None, feedbacks: list[str] | None = None) -> int:
     llm = importlib.import_module("nuc140_agent.llm")
     genmod = importlib.import_module("nuc140_agent.gen")
 
@@ -120,6 +164,9 @@ def cmd_gen(args) -> int:
                 return res
             sim_kwargs["sim_fn"] = sim_fn
 
+    out = Path(args.out)
+    feedbacks = list(feedbacks or [])
+    code = 1
     proc = llm.ensure_server(args.server, args.engine, args.model, log=print)
     try:
         def chat_fn(msgs, temperature=None):           # 重試時 generate 會傳較高的 temperature
@@ -130,13 +177,32 @@ def cmd_gen(args) -> int:
                 extra = {"response_format": response_format} if response_format is not None else {}
                 return llm.chat(msgs, url=args.server, temperature=0.0, max_tokens=1536, **extra)
             sim_kwargs["plan_fn"] = genmod.make_plan_fn(chat_json, log=print)
-        result = genmod.generate(task, chat_fn, check_fn, max_rounds=args.rounds, log=print, **sim_kwargs)
+        while True:
+            sim_recorder.clear()
+            revise = {"prior_code": prior_code, "feedback": list(feedbacks)} if prior_code else {}
+            result = genmod.generate(task, chat_fn, check_fn, max_rounds=args.rounds, log=print,
+                                     **revise, **sim_kwargs)
+            code = _report(args, out, task, feedbacks, result, sim_recorder.get("result"), sim_on, checked)
+            if not getattr(args, "interactive", False):
+                break
+            fb = _ask_feedback("\n要繼續修改嗎？說明哪裡不對（直接 Enter 結束）：")
+            if not fb:
+                break
+            prior_code = result.app_code or prior_code
+            feedbacks.append(fb)
     finally:
         if proc is not None:
             proc.terminate()
+    return code
 
-    out = Path(args.out)
+
+def _report(args, out: Path, task: str, feedbacks: list[str], result, sim_result, sim_on: bool, checked: bool) -> int:
     out.mkdir(parents=True, exist_ok=True)
+    (out / "task.txt").write_text(task.strip() + "\n", encoding="utf-8")
+    if feedbacks:
+        (out / "feedback.txt").write_text("\n---\n".join(feedbacks) + "\n", encoding="utf-8")
+    elif (out / "feedback.txt").exists():
+        (out / "feedback.txt").unlink()                    # 重新 gen：舊的意見不適用
     if result.app_code:
         (out / "app.c").write_text(result.app_code, encoding="utf-8")
     if result.main_c:
@@ -144,7 +210,6 @@ def cmd_gen(args) -> int:
     plan_dict = getattr(result, "plan", None)
     if plan_dict:
         (out / "plan.json").write_text(json.dumps(plan_dict, ensure_ascii=False, indent=2), encoding="utf-8")
-    sim_result = sim_recorder.get("result")
     if sim_result is not None:
         data = dataclasses.asdict(sim_result) if dataclasses.is_dataclass(sim_result) else dict(vars(sim_result))
         (out / "sim.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -184,10 +249,14 @@ def cmd_gen(args) -> int:
             print("✗ 沒有產出可用的程式")
             if result.last_output:
                 print(result.last_output)
+        if not getattr(args, "interactive", False):
+            print(f"如果你看得出哪裡不對，可以告訴它再改：nuc140 fix {out} \"哪裡不對\"")
         return 1
     print("✓ 編譯通過" if checked else "✓ 已產生程式（未經編譯驗證）")
     print(f"已輸出 {out / 'app.c'}（只有你的邏輯）與 {out / 'main.c'}（含 HAL 的單檔）")
     print(f"把 {out / 'main.c'} 整份貼進 Keil 就能編譯")
+    if not getattr(args, "interactive", False):
+        print(f"實際跑起來有哪裡不對？告訴它再改：nuc140 fix {out} \"哪裡不對\"")
     return 0
 
 
@@ -288,7 +357,27 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--no-sim", action="store_true", help="略過模擬驗證與需求規格")
     s.add_argument("--sim-timeout", type=float, default=15, metavar="SEC", help="單次模擬的逾時秒數（預設 15）")
     s.add_argument("--no-plan", action="store_true", help="只做通用模擬檢查，不額外呼叫模型產生需求規格")
+    s.add_argument("-i", "--interactive", action="store_true", help="跑完後詢問哪裡不對，依你的意見接著修改，直到你按 Enter 結束")
     s.set_defaults(fn=cmd_gen)
+
+    s = sub.add_parser("fix", help="接續修改 gen 的輸出：告訴模型哪裡不對，讓它從目前的程式繼續改")
+    s.add_argument("out_dir", help="gen 的輸出資料夾（內含 app.c 與 task.txt）")
+    s.add_argument("feedback", nargs="?", help="哪裡不對（不給就在終端機詢問）")
+    s.add_argument("--feedback-file")
+    s.add_argument("--task", help="原本的需求（資料夾裡沒有 task.txt 時才需要）")
+    s.add_argument("--task-file")
+    s.add_argument("--server", default=DEFAULT_SERVER)
+    s.add_argument("--engine", help="llama-server 執行檔路徑（伺服器沒開時自動啟動）")
+    s.add_argument("--model", help="GGUF 模型檔路徑")
+    s.add_argument("--remote")
+    s.add_argument("--rounds", type=int, default=3)
+    s.add_argument("--no-check", action="store_true")
+    s.add_argument("--temperature", type=float, default=0.2)
+    s.add_argument("--no-sim", action="store_true", help="略過模擬驗證與需求規格")
+    s.add_argument("--sim-timeout", type=float, default=15, metavar="SEC", help="單次模擬的逾時秒數（預設 15）")
+    s.add_argument("--no-plan", action="store_true", help="只做通用模擬檢查，不額外呼叫模型產生需求規格")
+    s.add_argument("-i", "--interactive", action="store_true", help="改完後繼續詢問，直到你按 Enter 結束")
+    s.set_defaults(fn=cmd_fix)
 
     s = sub.add_parser("img", help="圖片轉 LCD 點陣圖 C 陣列")
     s.add_argument("image")

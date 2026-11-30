@@ -284,3 +284,57 @@ def test_doctor_reports_host_cc(monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "nuc140_agent.sim", None)
     cli.main(["doctor"])
     assert "模擬器尚未安裝" in capsys.readouterr().out
+
+
+def test_gen_saves_task_for_later_fix(tmp_path, monkeypatch, capsys):
+    _fake_modules(monkeypatch)
+    out = tmp_path / "o"
+    assert cli.main(["gen", "閃燈", "--no-check", "--no-sim", "--out", str(out)]) == 0
+    assert (out / "task.txt").read_text().strip() == "閃燈"
+    assert "nuc140 fix" in capsys.readouterr().out
+
+
+def test_fix_passes_prior_code_and_feedback(tmp_path, monkeypatch, capsys):
+    proc = _fake_modules(monkeypatch)
+    out = tmp_path / "o"
+    out.mkdir()
+    (out / "app.c").write_text("OLD")
+    (out / "task.txt").write_text("閃燈\n")
+    assert cli.main(["fix", str(out), "LED 應該慢一點", "--no-check", "--no-sim"]) == 0
+    call = proc.gm.calls[0]
+    assert call["prior_code"] == "OLD" and call["feedback"] == ["LED 應該慢一點"]
+    assert (out / "app.c").read_text() == APP                       # 改完的程式覆蓋 app.c
+    assert (out / "feedback.txt").read_text().strip() == "LED 應該慢一點"
+    # 第二次 fix：先前的意見也要帶著走
+    assert cli.main(["fix", str(out), "還要加 LCD", "--no-check", "--no-sim"]) == 0
+    assert proc.gm.calls[1]["feedback"] == ["LED 應該慢一點", "還要加 LCD"]
+
+
+def test_fix_needs_existing_output_and_task(tmp_path, monkeypatch, capsys):
+    _fake_modules(monkeypatch)
+    assert cli.main(["fix", str(tmp_path / "nope"), "x", "--no-check", "--no-sim"]) == 2
+    out = tmp_path / "o"
+    out.mkdir()
+    (out / "app.c").write_text("OLD")
+    assert cli.main(["fix", str(out), "x", "--no-check", "--no-sim"]) == 2        # 沒有 task.txt
+    assert cli.main(["fix", str(out), "x", "--task", "閃燈", "--no-check", "--no-sim"]) == 0
+
+
+def test_fix_without_feedback_and_no_tty_cancels(tmp_path, monkeypatch, capsys):
+    proc = _fake_modules(monkeypatch)
+    out = tmp_path / "o"
+    out.mkdir()
+    (out / "app.c").write_text("OLD")
+    (out / "task.txt").write_text("閃燈")
+    assert cli.main(["fix", str(out), "--no-check", "--no-sim"]) == 0
+    assert proc.gm.calls == []
+
+
+def test_gen_interactive_continues_with_user_feedback(tmp_path, monkeypatch, capsys):
+    proc = _fake_modules(monkeypatch)
+    answers = iter(["改成每秒閃一次", ""])
+    monkeypatch.setattr(cli, "_ask_feedback", lambda prompt: next(answers))
+    assert cli.main(["gen", "閃燈", "--no-check", "--no-sim", "-i", "--out", str(tmp_path / "o")]) == 0
+    assert len(proc.gm.calls) == 2
+    assert proc.gm.calls[0] == {}
+    assert proc.gm.calls[1]["prior_code"] == APP and proc.gm.calls[1]["feedback"] == ["改成每秒閃一次"]

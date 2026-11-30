@@ -191,13 +191,45 @@ def verify_feedback(failures: list[str], result, derived: bool = False, plan: "s
     return "\n".join(lines)
 
 
+def _as_list(feedback) -> list[str]:
+    if not feedback:
+        return []
+    items = [feedback] if isinstance(feedback, str) else list(feedback)
+    return [f.strip() for f in items if f and f.strip()]
+
+
+def user_feedback_message(feedbacks: list[str]) -> str:
+    """使用者看過程式後的意見，轉成給模型的訊息。最後一則是這次要改的，前面的是先前已提過、不能改壞的。"""
+    lines = ["使用者實際看過、跑過上面這份程式後，說有問題："]
+    lines.append(feedbacks[-1])
+    if len(feedbacks) > 1:
+        lines += ["", "使用者先前也提過這些意見（應該已經改好，不要改回去）："]
+        lines += [f"- {f}" for f in feedbacks[:-1]]
+    lines += ["", "請依使用者的意見修改程式；沒被指出有問題的部分保持原樣，不要加沒有要求的功能。",
+              "輸出完整程式，仍然只放在一個 ```c 區塊。"]
+    return "\n".join(lines)
+
+
 def generate(task: str, chat_fn: Callable[[list[dict]], str],
              check_fn: Callable[[str], CheckResult] | None,
              max_rounds: int = 3, log=print,
              plan_fn: "Callable[[str], spec.Plan | None] | None" = None,
-             sim_fn: "Callable[[str, spec.Plan | None], object] | None" = None) -> GenResult:
-    """產碼迴圈。sim_fn 有給時，編譯通過後再做模擬驗證（通用檢查 + 需求規格），失敗同樣回饋給模型。"""
+             sim_fn: "Callable[[str, spec.Plan | None], object] | None" = None,
+             prior_code: str | None = None,
+             feedback: "list[str] | str | None" = None) -> GenResult:
+    """產碼迴圈。sim_fn 有給時，編譯通過後再做模擬驗證（通用檢查 + 需求規格），失敗同樣回饋給模型。
+
+    prior_code + feedback：接續修改。從已經有的程式出發，把使用者的意見（可以是好幾則，最後一則是這次的）
+    告訴模型，再照一樣的流程編譯、模擬驗證、自動回饋；使用者的意見也會併進需求規格的來源文字。"""
     messages = build_messages(task)
+    feedbacks = _as_list(feedback)
+    plan_task = task
+    seen: set[str] = set()                         # 已經試過的程式（去空白後），偵測模型重複同一個答案
+    if prior_code and feedbacks:
+        messages.append({"role": "assistant", "content": f"```c\n{prior_code.rstrip()}\n```"})
+        messages.append({"role": "user", "content": user_feedback_message(feedbacks)})
+        seen.add(_norm(prior_code))
+        plan_task = task.strip() + "\n使用者補充／修正：" + "；".join(feedbacks)
     app_code = main_c = last_output = ""
     ok = ran_check = False
     rounds = 0
@@ -205,7 +237,6 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
     plan_done = False
     verify_failures: list[str] = []
     notes: list[str] = []
-    seen: set[str] = set()                         # 已經試過的程式（去空白後），偵測模型重複同一個答案
     repeats = 0
     cands: list[tuple[int, str, str, list[str]]] = []      # 能編譯的候選：(失敗項數, app, main, 失敗項)
     for rounds in range(1, max_rounds + 1):
@@ -266,7 +297,7 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
             plan_done = True                       # 整個任務只規劃一次
             log("  請模型整理需求規格…")
             try:
-                plan = plan_fn(task)
+                plan = plan_fn(plan_task)
             except Exception as e:                 # 規劃失敗只降級，不中斷產碼
                 log(f"  需求規格產生失敗（{e}），只做通用模擬檢查")
                 plan = None
