@@ -27,6 +27,7 @@ class GenResult:
     verify_failures: list[str] = field(default_factory=list)
     plan: dict | None = None               # 需求規格（Plan.to_dict()）
     notes: list[str] = field(default_factory=list)   # 不影響通過與否的提醒（例如繪圖超出螢幕邊緣）
+    gaps: list[str] = field(default_factory=list)    # 通過了但沒被任何檢查涵蓋的需求（不代表程式對）
 
 
 def extract_c(reply: str) -> str | None:
@@ -110,6 +111,13 @@ FIX_HINTS: list[tuple[str, str]] = [
     (r"從沒呼叫過? lcd_update|沒有呼叫 lcd_update|最後一次繪圖後", "畫完之後要呼叫 lcd_update()，畫面才會真的更新。"),
     (r"方向.*移動|沒有轉向",
      "移動要用變數記位置，每次迴圈改變位置並在碰到邊界時反向（dx = -dx）；每次移動後 lcd_clear()、重畫、lcd_update()，再 delay_ms(30~50)。"),
+    (r"依序輪流亮|換一顆",
+     "跑馬燈：用變數 i 記錄現在亮哪一顆，迴圈裡 led_write(1 << i); delay_ms(間隔); i = (i + 1) % 4;，一次只亮一顆，四顆都要輪到。"),
+    (r"預期 LED\d 亮|預期 LED\d 滅",
+     "按鍵切換 LED：用一個狀態變數 on，每次 key_get() 回傳指定的鍵就 on = !on，然後 led_set(編號, on)，"
+     "同時用 lcd_clear_row(行) 清掉舊文字再顯示對應的 ON／OFF 文字；沒按鍵時不要改變 LED。"),
+    (r"預期 LCD 不含",
+     "那段文字只能在指定的時機（例如倒數到 0 之後）才顯示，之前不能出現在 LCD 上；時機到了再 lcd_text，不要一開始就畫。"),
     (r"卡住|沒有呼叫 delay_ms", "主迴圈裡一定要有 delay_ms() 或 key_get()／key_wait()，否則程式會卡住。"),
 ]
 MAX_HINTS = 5
@@ -133,8 +141,11 @@ def compile_hints(output: str) -> list[str]:
         n = m.group(1) or m.group(2)
         if n not in names:
             names.append(n)
-    return [f"{n}() 不是 HAL 的函式，不存在。只能使用上面 API 文件列出的函式（要清除 LCD 某一行用 lcd_clear_row(row)）。"
-            for n in names[:3]]
+    out = [f"{n}() 不是 HAL 的函式，不存在。只能使用上面 API 文件列出的函式（要清除 LCD 某一行用 lcd_clear_row(row)）。"
+           for n in names[:3]]
+    if re.search(r"too many arguments to function [`']lcd_text[`']", output):
+        out.append("lcd_text(row, col, s) 只接受一個字串，不能帶格式參數；要顯示變數的值請用 lcd_printf(row, col, \"%02d\", 變數)。")
+    return out
 
 
 def _call_chat(chat_fn, messages: list[dict], temperature: float | None) -> str:
@@ -262,8 +273,12 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
             if plan is None:
                 log("  沒有取得需求規格，只做通用模擬檢查")
             else:
+                for a in plan.adjustments:
+                    log(f"  依題目修正規格：{a}")
                 for line in spec.plan_summary_lines(plan):
                     log(f"  {line}")
+                for gp in plan.gaps:
+                    log(f"  ！未驗證：{gp}")
         log("  模擬執行中…")
         try:
             result = sim_fn(app_code, plan)
@@ -282,7 +297,8 @@ def generate(task: str, chat_fn: Callable[[list[dict]], str],
         if not failures:
             log("  模擬驗證通過")
             return GenResult(True, app_code, main_c, rounds, last_output, ran_check,
-                             verified=True, plan=plan.to_dict() if plan else None, notes=notes)
+                             verified=True, plan=plan.to_dict() if plan else None, notes=notes,
+                             gaps=list(plan.gaps) if plan else [])
         verify_failures = failures
         cands.append((len(failures), app_code, main_c, failures))
         last_output = "模擬驗證未通過：\n" + "\n".join(failures)
@@ -317,7 +333,11 @@ def make_plan_fn(chat_json: Callable[[list[dict], "dict | None"], str], log=prin
                 log(f"  需求規格請求失敗：{e2}")
                 return None
         try:
-            return spec.derive_plan(spec.parse_spec(text))
+            fixed, adjustments = spec.reconcile_spec(task, spec.parse_spec(text))
+            plan = spec.derive_plan(fixed)
+            plan.adjustments = adjustments
+            plan.gaps = spec.coverage_gaps(task, plan)
+            return plan
         except spec.PlanError as e:
             log(f"  無法解析行為規格：{e}")
             return None

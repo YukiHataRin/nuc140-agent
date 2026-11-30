@@ -151,6 +151,8 @@ def cmd_gen(args) -> int:
 
     print(f"嘗試了 {result.rounds} 輪")
     if plan_dict:
+        for a in plan_dict.get("adjustments") or []:
+            print(f"依題目修正規格：{a}")
         print("需求規格與推導出的檢查：")
         try:
             for line in plan_dict_summary_lines(plan_dict):
@@ -162,7 +164,11 @@ def cmd_gen(args) -> int:
     if sim_on:
         if verified:
             n = len(plan_dict["checks"]) if plan_dict else 0
-            print("✓ 模擬驗證通過（通用檢查" + (f"與 {n} 項需求檢查）" if plan_dict else "；沒有需求規格，未做需求檢查）"))
+            gaps = getattr(result, "gaps", None) or (plan_dict or {}).get("gaps") or []
+            mark = "△ 模擬驗證通過，但有需求沒被檢查" if gaps else "✓ 模擬驗證通過"
+            print(mark + "（通用檢查" + (f"與 {n} 項需求檢查）" if plan_dict else "；沒有需求規格，未做需求檢查）"))
+            for gp in gaps:
+                print(f"  ！未驗證：{gp}，請自己確認這部分")
         elif failures:
             print(f"✗ 模擬驗證未通過（{len(failures)} 項）：")
             for f in failures:

@@ -322,7 +322,8 @@ def test_generate_default_generic_checks_fallback_without_simcheck(monkeypatch):
 # ---------------------------------------------------------------- make_plan_fn / make_sim_fn
 SPEC = {"analysis": "按 1 開始 60 秒倒數", "behavior": "countdown", "trigger_key": 1, "seg": "value",
         "lcd_value_row": -1, "lcd_value_template": "", "led_toggle": -1, "start_value": 60, "step_ms": 1000,
-        "end_led_flash": True, "keys": [], "shape": "none", "motion": "none", "static_texts": []}
+        "end_led_flash": True, "keys": [], "shape": "none", "motion": "none", "static_texts": [],
+        "down_key": 0, "on_text": "", "off_text": ""}
 SPEC_JSON = json.dumps(SPEC, ensure_ascii=False)
 
 
@@ -334,7 +335,7 @@ def test_make_plan_fn_uses_schema_then_derives_plan_from_noisy_reply():
         return "好的\n" + SPEC_JSON + "\n完成"
     plan = make_plan_fn(chat_json, log=lambda *_: None)("按 1 倒數")
     assert plan.to_dict() == spec.derive_plan(SPEC).to_dict()
-    assert plan.spec == SPEC and plan.keys == [(500, 1)] and plan.duration_ms == 67000
+    assert {k: plan.spec[k] for k in SPEC} == SPEC and plan.keys == [(500, 1)] and plan.duration_ms == 67000
     assert any(c.kind == "led_toggles" for c in plan.checks)
     msgs, rf = calls[0]
     assert msgs[0]["role"] == "system" and "按 1 倒數" in msgs[1]["content"]
@@ -638,3 +639,21 @@ def test_countdown_zero_hint_and_soft_notes_in_result(monkeypatch):
     r = generate("x", make_chat([fence(GOOD)]), None, sim_fn=lambda a, p: FakeSim([lcd_snap(1000)]),
                  log=lambda *_: None)
     assert r.ok and r.verified and r.notes == ["有繪圖座標超出 128×64 螢幕範圍，被忽略"]
+
+
+def test_compile_hint_for_lcd_text_with_format_args():
+    from nuc140_agent.gen import compile_hints
+    out = "src/app.c:16:9: error: too many arguments to function 'lcd_text'\n"
+    assert any("lcd_printf" in h for h in compile_hints(out))
+
+
+def test_make_plan_fn_reconciles_with_task_text_and_reports_gaps():
+    wrong = dict(SPEC, behavior="animation", trigger_key=0, seg="none", shape="block", motion="bounce_horizontal",
+                 end_led_flash=False)
+
+    def chat_json(messages, rf):
+        return json.dumps(wrong, ensure_ascii=False)
+    plan = make_plan_fn(chat_json, log=lambda *_: None)("LCD 上方塊上下來回移動，七段顯示 SPEED")
+    assert plan.spec["motion"] == "bounce_vertical" and plan.adjustments
+    assert any("七段" in g for g in plan.gaps) and any("SPEED" in g for g in plan.gaps)
+    assert plan.to_dict()["gaps"] == plan.gaps

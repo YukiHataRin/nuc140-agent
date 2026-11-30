@@ -32,10 +32,10 @@ MOVE_SAMPLE_MS = 250              # 動畫快照間隔
 MAX_SNAPSHOTS = 240               # 單次模擬最多拍幾張（模擬器上限 256）
 MOVE_MIN_RANGE_PX = {"horizontal": 30, "vertical": 15}
 
-BEHAVIORS = ("counter", "countdown", "key_display", "animation", "blink", "static")
+BEHAVIORS = ("counter", "countdown", "key_display", "animation", "blink", "static", "led_chase", "toggle")
 SEG_MODES = ("none", "value")
 SHAPES = ("none", "dot", "block", "line")
-MOTIONS = ("none", "horizontal", "vertical", "bounce_horizontal")
+MOTIONS = ("none", "horizontal", "vertical", "bounce_horizontal", "bounce_vertical")
 SHAPE_MIN_LIT = {"dot": 1, "line": 8, "block": 9}
 SHAPE_NAME = {"dot": "點", "line": "線", "block": "方塊"}
 
@@ -43,7 +43,8 @@ LCD_TEXT_KINDS = ("lcd_text_contains", "lcd_text_anywhere", "lcd_text_absent", "
 SEG_KINDS = ("seg_equals", "seg_not_equals", "seg_in_range")
 LED_KINDS = ("led_equals", "led_on", "led_off")
 LCD_BLANK_KINDS = ("lcd_blank", "lcd_not_blank", "lcd_lit_at_least")
-RANGE_KINDS = ("lcd_changed", "lcd_unchanged", "seg_changed", "seg_unchanged", "led_toggles", "lcd_moves")
+RANGE_KINDS = ("lcd_changed", "lcd_unchanged", "seg_changed", "seg_unchanged", "led_toggles", "lcd_moves",
+               "led_chase")
 CHECK_KINDS = LCD_TEXT_KINDS + SEG_KINDS + LED_KINDS + LCD_BLANK_KINDS + RANGE_KINDS
 KINDS = CHECK_KINDS               # 舊名稱
 
@@ -66,6 +67,9 @@ PLAN_SCHEMA = {
         "keys": {"type": "array", "maxItems": 9, "items": {"type": "integer", "minimum": 1, "maximum": 9}},
         "shape": {"type": "string", "enum": list(SHAPES)},
         "motion": {"type": "string", "enum": list(MOTIONS)},
+        "down_key": {"type": "integer", "minimum": 0, "maximum": 9},
+        "on_text": {"type": "string"},
+        "off_text": {"type": "string"},
         "static_texts": {
             "type": "array",
             "maxItems": 6,
@@ -81,7 +85,7 @@ PLAN_SCHEMA = {
     },
     "required": ["analysis", "behavior", "trigger_key", "seg", "lcd_value_row", "lcd_value_template",
                  "led_toggle", "start_value", "step_ms", "end_led_flash", "keys", "shape", "motion",
-                 "static_texts"],
+                 "down_key", "on_text", "off_text", "static_texts"],
 }
 
 # 直接塞進 llama-server /v1/chat/completions 的 response_format
@@ -115,6 +119,12 @@ class Spec:
     shape: str = "none"
     motion: str = "none"
     static_texts: list[dict] = field(default_factory=list)
+    down_key: int = 0                                  # 減一的按鍵（0＝沒有）
+    on_text: str = ""                                  # toggle：LED 亮時 LCD 要顯示的文字
+    off_text: str = ""
+    end_texts: list[dict] = field(default_factory=list)    # 倒數到 0 之後才出現的文字（不是模型填的，由 reconcile_spec 從題目抽出）
+    value_min: int = -1                                # 加減鍵的數值範圍（-1＝沒限制，由題目抽出）
+    value_max: int = -1
 
     def to_dict(self) -> dict:
         return {
@@ -124,6 +134,9 @@ class Spec:
             "start_value": self.start_value, "step_ms": self.step_ms, "end_led_flash": self.end_led_flash,
             "keys": list(self.keys), "shape": self.shape, "motion": self.motion,
             "static_texts": [dict(t) for t in self.static_texts],
+            "down_key": self.down_key, "on_text": self.on_text, "off_text": self.off_text,
+            "end_texts": [dict(t) for t in self.end_texts],
+            "value_min": self.value_min, "value_max": self.value_max,
         }
 
 
@@ -145,6 +158,7 @@ class Check:
     min_range_px: int | None = None
     reverses: bool | None = None
     min_lit: int | None = None
+    step_ms: int | None = None            # led_chase：每一步的間隔
 
     def to_dict(self) -> dict:
         return {k: v for k, v in self.__dict__.items() if v is not None}
@@ -162,6 +176,8 @@ class Plan:
     keys: list[tuple[int, int]] = field(default_factory=list)     # [(at_ms, key)]，依時間排序
     checks: list[Check] = field(default_factory=list)
     spec: dict | None = None                                      # 模型填的原始規格（清洗後），輸出 plan.json 用
+    gaps: list[str] = field(default_factory=list)                 # 題目有要求、但目前沒有任何檢查涵蓋的項目
+    adjustments: list[str] = field(default_factory=list)          # 依題目文字修正過模型規格的說明
 
     def to_dict(self) -> dict:
         d = {
@@ -172,6 +188,10 @@ class Plan:
         }
         if self.spec is not None:
             d = {"analysis": d["analysis"], "spec": self.spec, "scenario": d["scenario"], "checks": d["checks"]}
+        if self.gaps:
+            d["gaps"] = list(self.gaps)
+        if self.adjustments:
+            d["adjustments"] = list(self.adjustments)
         return d
 
 
@@ -253,6 +273,20 @@ def _extract_json_object(text: str) -> dict:
     raise PlanError("回覆裡找不到可解析的 JSON 物件")
 
 
+def _clean_texts(raw) -> list[dict]:
+    out: list[dict] = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        row, text = _to_int(item.get("row")), _to_str(item.get("text"))
+        if row is None or text is None:
+            continue
+        entry = {"row": _clamp(row, 0, LCD_ROWS - 1), "text": text[:LCD_COLS]}
+        if entry not in out and len(out) < 6:
+            out.append(entry)
+    return out
+
+
 def clean_spec(data: dict) -> Spec:
     """容錯清洗：缺欄位用預設、數值夾範圍、未知 enum 退回預設。"""
     analysis = data.get("analysis")
@@ -298,6 +332,12 @@ def clean_spec(data: dict) -> Spec:
         shape=_enum(data.get("shape"), SHAPES, "none"),
         motion=_enum(data.get("motion"), MOTIONS, "none"),
         static_texts=texts,
+        down_key=_int_field(data, "down_key", 0, 9, 0),
+        on_text=(_to_str(data.get("on_text")) or "")[:LCD_COLS],
+        off_text=(_to_str(data.get("off_text")) or "")[:LCD_COLS],
+        end_texts=_clean_texts(data.get("end_texts")),
+        value_min=_int_field(data, "value_min", -1, 9999, -1),
+        value_max=_int_field(data, "value_max", -1, 9999, -1),
     )
 
 
@@ -343,7 +383,28 @@ def _range_value_checks(s: Spec, at: int, lo: int, hi: int) -> list[Check]:
     return out
 
 
+def _derive_updown(s: Spec):
+    """加鍵＋減鍵：（有下限且從下限開始時，先按減鍵確認不會低於下限）加、加、加、減。"""
+    seq: list[tuple[int, int]] = []                    # (按鍵, 按完預期的數值)
+    v = s.start_value
+    if s.value_min >= 0 and v <= s.value_min:
+        seq.append((s.down_key, s.value_min))
+        v = s.value_min
+    for _ in range(3):
+        v += 1
+        seq.append((s.trigger_key, v))
+    v -= 1
+    seq.append((s.down_key, v))
+    keys = [(KEY_FIRST_MS + i * KEY_GAP_MS, k) for i, (k, _) in enumerate(seq)]
+    checks: list[Check] = []
+    for (t, _), (_, val) in zip(keys, seq):
+        checks += _exact_value_checks(s, t + AFTER_KEY_MS, val)
+    return keys, keys[-1][0] + 1500, checks
+
+
 def _derive_counter(s: Spec):
+    if s.trigger_key > 0 and s.down_key > 0 and s.down_key != s.trigger_key:
+        return _derive_updown(s)
     n = COUNTER_PRESSES
     if s.trigger_key > 0:
         press = [KEY_FIRST_MS + i * KEY_GAP_MS for i in range(n)]
@@ -385,6 +446,11 @@ def _derive_countdown(s: Spec):
     else:
         duration = full
         checks += _range_value_checks(s, kt + start * step + 1500, 0, 0)
+        for t in s.end_texts:                          # 倒數結束才出現的文字：之前不該有、到 0 之後要有
+            if start >= 2:
+                checks.append(Check(at_ms=kt + step + off, kind="lcd_text_absent", text=t["text"]))
+            checks.append(Check(at_ms=kt + start * step + 1500, kind="lcd_text_contains",
+                                row=t["row"], text=t["text"]))
         if s.end_led_flash:
             zero = kt + start * step
             # 「閃爍」要重複亮滅：5 秒內 LED 至少變化 3 次（亮、滅、再亮）；只亮一下或亮了不滅都不算
@@ -412,10 +478,10 @@ def _derive_animation(s: Spec):
     if s.motion != "none":
         a, b = base + 1000, duration - 500
         checks.append(Check(at_ms=b, kind="lcd_changed", from_ms=a, to_ms=b))
-        axis = "vertical" if s.motion == "vertical" else "horizontal"
+        axis = "vertical" if s.motion in ("vertical", "bounce_vertical") else "horizontal"
         checks.append(Check(at_ms=b, kind="lcd_moves", from_ms=a, to_ms=b, axis=axis,
                             min_range_px=MOVE_MIN_RANGE_PX[axis],
-                            reverses=True if s.motion == "bounce_horizontal" else False))
+                            reverses=s.motion in ("bounce_horizontal", "bounce_vertical")))
     return keys, duration, checks
 
 
@@ -436,9 +502,44 @@ def _derive_static(s: Spec):
     return [], 1000, []
 
 
+CHASE_WINDOW_MAX_MS = 6000
+
+
+def _derive_led_chase(s: Spec):
+    """跑馬燈：LED 依序亮，每 step_ms 換一顆。看 LED 事件：換了幾次、用到幾顆、間隔是否接近 step_ms。"""
+    keys, base = ([(KEY_FIRST_MS, s.trigger_key)], KEY_FIRST_MS) if s.trigger_key > 0 else ([], 0)
+    step = s.step_ms
+    window = min(CHASE_WINDOW_MAX_MS, max(4 * step, 2500))
+    a, b = base + 200, base + 200 + window
+    changes = max(3, min(window // step - 2, 12))
+    checks = [Check(at_ms=b, kind="led_chase", from_ms=a, to_ms=b, min_changes=changes, step_ms=step)]
+    return keys, b + 500, checks
+
+
+def _derive_toggle(s: Spec):
+    """按鍵切換 LED：奇數次按下 LED 亮、偶數次滅；有指定 LCD 文字就要跟 LED 狀態一致。"""
+    if s.trigger_key <= 0:
+        return [], 1000, []
+    keys = [(KEY_FIRST_MS + i * KEY_GAP_MS, s.trigger_key) for i in range(3)]
+    checks: list[Check] = []
+    for i, (t, _) in enumerate(keys, 1):
+        at = t + AFTER_KEY_MS
+        on = i % 2 == 1
+        if s.led_toggle >= 0:
+            checks.append(Check(at_ms=at, kind="led_on" if on else "led_off", led=s.led_toggle))
+        text = s.on_text if on else s.off_text
+        if text:
+            if s.lcd_value_row >= 0:                   # 整行比對：短字蓋在長字上留下的殘字（「LED1 ONFOFF」）也要抓到
+                checks.append(Check(at_ms=at, kind="lcd_text_equals", row=s.lcd_value_row, text=text))
+            else:
+                checks.append(Check(at_ms=at, kind="lcd_text_anywhere", text=text))
+    return keys, keys[-1][0] + 1500, checks
+
+
 _DERIVE = {
     "counter": _derive_counter, "countdown": _derive_countdown, "key_display": _derive_key_display,
     "animation": _derive_animation, "blink": _derive_blink, "static": _derive_static,
+    "led_chase": _derive_led_chase, "toggle": _derive_toggle,
 }
 
 
@@ -480,7 +581,7 @@ def plan_times(plan: Plan) -> tuple[list[tuple[int, int]], int, list[int]]:
     base: set[int] = set()
     moves: list[Check] = []
     for c in plan.checks:
-        if c.kind == "led_toggles":
+        if c.kind in ("led_toggles", "led_chase"):
             continue                                       # 用事件計數，不需要快照
         if c.kind == "lcd_moves":
             moves.append(c)
@@ -497,6 +598,175 @@ def plan_times(plan: Plan) -> tuple[list[tuple[int, int]], int, list[int]]:
         times.update(range(c.from_ms, c.to_ms + 1, step))
         times.add(c.to_ms)
     return list(plan.keys), plan.duration_ms, sorted(times)
+
+
+# ---------------------------------------------------------------- 依題目文字修正規格、找出沒被涵蓋的需求
+
+_CN_NUM = {"一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+_ROW = r"第\s*([一二兩三四五六七八九1-8])\s*行"
+_TEXT = r"[A-Za-z0-9][A-Za-z0-9 :!.\-]*[A-Za-z0-9!.:]|[A-Za-z0-9]"
+_STATIC_RE = re.compile(_ROW + r"\s*(?:固定)?(?:顯示|寫上?|印出)\s*[「\"']?(" + _TEXT + ")")
+_END_MARK_RE = re.compile(r"到\s*(?:0|零)\s*時|時間到|倒數(?:結束|完畢|完成)|結束(?:時|後)|歸零|計時結束")
+_CLAUSE_SPLIT_RE = re.compile(r"[，,。；;\n]")
+
+
+def _row_of(token: str) -> int:
+    return (_CN_NUM[token] if token in _CN_NUM else int(token)) - 1
+
+
+def _extract_texts(task: str) -> tuple[list[dict], list[dict]]:
+    """從題目抽出「第 N 行顯示 XXX」。回傳 (一般固定文字, 倒數結束後才出現的文字)。只認 ASCII 文字（LCD 字型沒有中文）。"""
+    plain: list[dict] = []
+    ending: list[dict] = []
+    for clause in _CLAUSE_SPLIT_RE.split(task):
+        m = _STATIC_RE.search(clause)
+        if not m:
+            continue
+        item = {"row": _row_of(m.group(1)), "text": m.group(2).strip()[:LCD_COLS]}
+        if re.match(r"\s*(?:或|/|、)\s*[A-Za-z0-9]", clause[m.end():]):
+            continue                                           # 「A 或 B」兩種文字：交給 toggle 規則處理
+        (ending if _END_MARK_RE.search(clause) else plain).append(item)
+    return plain, ending
+
+
+def _step_ms_of(task: str) -> int | None:
+    m = re.search(r"每\s*(\d+(?:\.\d+)?)\s*(毫秒|ms|秒)", task, re.I)
+    if not m:
+        return None
+    v = float(m.group(1)) * (1 if m.group(2) != "秒" else 1000)
+    return _clamp(int(round(v)), 100, 10000)
+
+
+def _key_of(task: str, after: str = "") -> int | None:
+    m = re.search(after + r"按(?:一下)?\s*(?:按鍵|鍵)\s*([1-9])", task)
+    return int(m.group(1)) if m else None
+
+
+def reconcile_spec(task: str, spec: Spec) -> tuple[Spec, list[str]]:
+    """用題目文字修正模型填錯的規格欄位（小模型常把「上下」填成水平、漏掉 LED／文字）。
+
+    只在題目有非常明確的字眼時才改；每一項修正都回傳一句說明，顯示給使用者看。
+    """
+    s = Spec(**{k: (list(v) if isinstance(v, list) else v) for k, v in spec.__dict__.items()})
+    notes: list[str] = []
+    t = task
+
+    # --- 跑馬燈：LED 依序輪流亮
+    if re.search(r"跑馬燈|流水燈|依序(?:點)?亮|輪流亮|依序點亮", t) and re.search(r"LED|燈", t, re.I) \
+            and s.behavior != "led_chase":
+        s.behavior, s.seg, s.shape, s.motion = "led_chase", "none", "none", "none"
+        s.lcd_value_row, s.lcd_value_template, s.led_toggle = -1, "", -1
+        s.trigger_key = _key_of(t) or 0
+        s.step_ms = _step_ms_of(t) or s.step_ms
+        notes.append("題目是 LED 跑馬燈，規格改為 led_chase（檢查 LED 依序輪流亮）")
+    elif s.behavior == "led_chase" and _step_ms_of(t):
+        s.step_ms = _step_ms_of(t)
+
+    # --- 按鍵切換 LED，LCD 顯示「XXX ON 或 XXX OFF」
+    m = re.search(r"([A-Za-z0-9]+(?: [A-Za-z0-9]+)*?\s+ON)\s*(?:或|/|、)\s*([A-Za-z0-9]+(?: [A-Za-z0-9]+)*?\s+OFF)", t, re.I)
+    led = re.search(r"LED\s*([0-3])", t, re.I)
+    if m and led and "切換" in t:
+        s.behavior, s.seg, s.shape, s.motion = "toggle", "none", "none", "none"
+        s.on_text, s.off_text = m.group(1).strip(), m.group(2).strip()
+        s.led_toggle = int(led.group(1))
+        s.trigger_key = _key_of(t) or s.trigger_key or 1
+        row = re.search(r"LCD\s*" + _ROW, t, re.I)
+        s.lcd_value_row = _row_of(row.group(1)) if row else -1
+        s.lcd_value_template = ""
+        notes.append(f"題目是按鍵切換 LED{s.led_toggle} 並在 LCD 顯示「{s.on_text}／{s.off_text}」，規格改為 toggle")
+
+    # --- 加鍵與減鍵
+    up = re.search(r"按鍵\s*([1-9])\s*(?:是|為|=|：|:)?\s*(?:加|\+|增加)", t)
+    down = re.search(r"按鍵\s*([1-9])\s*(?:是|為|=|：|:)?\s*(?:減|-|減少)", t)
+    if up and down and up.group(1) != down.group(1):
+        s.behavior, s.trigger_key, s.down_key = "counter", int(up.group(1)), int(down.group(1))
+        s.lcd_value_row, s.lcd_value_template, s.led_toggle = -1, "", -1
+        if re.search(r"七段", t):
+            s.seg = "value"
+        rng = re.search(r"(\d+)\s*(?:到|~|～|至|-)\s*(\d+)", t)
+        if rng and int(rng.group(1)) < int(rng.group(2)):
+            s.value_min, s.value_max = int(rng.group(1)), int(rng.group(2))
+            s.start_value = s.value_min
+        else:
+            s.start_value = 0
+        notes.append(f"題目有加鍵（按鍵 {s.trigger_key}）與減鍵（按鍵 {s.down_key}），規格改為雙鍵計數")
+
+    # --- 動畫方向
+    has_ud = bool(re.search(r"上下|垂直|縱向", t))
+    has_lr = bool(re.search(r"左右|水平|橫向", t))
+    bounce = bool(re.search(r"來回|彈|反向|碰到", t))
+    if s.behavior in ("animation", "blink") or s.motion != "none":
+        want = None
+        if has_ud and not has_lr:
+            want = "bounce_vertical" if bounce else "vertical"
+        elif has_lr and not has_ud and s.motion in ("vertical", "bounce_vertical"):
+            want = "bounce_horizontal" if bounce else "horizontal"
+        if want and s.motion != want:
+            notes.append(f"題目的移動方向與規格不同，motion 由 {s.motion} 改為 {want}")
+            s.motion = want
+            if s.behavior != "animation":
+                s.behavior = "animation"
+        if s.behavior == "animation" and s.shape == "none" and re.search(r"方塊|方形|方格", t):
+            s.shape = "block"
+            notes.append("題目有方塊，shape 改為 block")
+
+    # --- 固定文字：以題目為準；倒數結束才出現的文字另外處理
+    plain, ending = _extract_texts(t)
+    if s.behavior == "toggle":
+        plain = [p for p in plain if p["text"].lower() not in (s.on_text.lower(), s.off_text.lower())]
+    if ending and s.behavior != "countdown":
+        ending = []                                            # 只有倒數題支援「結束才出現」；其他情況留給涵蓋檢查提醒
+    ends_lower = {e["text"].lower() for e in ending}
+    kept = [x for x in s.static_texts if x["text"].lower() not in ends_lower]
+    if len(kept) != len(s.static_texts):
+        notes.append("倒數結束才出現的文字不是固定文字，已從固定文字移除，改成「到 0 才要出現」")
+    for p in plain:
+        same_text = [x for x in kept if x["text"].lower() == p["text"].lower() and x["row"] != p["row"]]
+        same_row = [x for x in kept if x["row"] == p["row"] and x["text"].lower() != p["text"].lower()]
+        for x in same_text + same_row:
+            kept.remove(x)
+        if p not in kept:
+            kept.append(p)
+            if same_text or same_row or not any(x["text"].lower() == p["text"].lower() for x in spec.static_texts):
+                notes.append(f"依題目補上第 {p['row'] + 1} 行固定文字「{p['text']}」")
+    s.static_texts = kept[:6]
+    if ending:
+        s.end_texts = ending[:6]
+        notes.append("倒數到 0 之後第 " + "、".join(str(e["row"] + 1) for e in ending) + " 行才顯示：" +
+                     "、".join(f"「{e['text']}」" for e in ending))
+    return s, notes
+
+
+_UNSUPPORTED = (("蜂鳴|buzzer|喇叭|PB15|ADC|UART|I2C|PWM", "題目用到蜂鳴器／PB15／ADC／UART 等，HAL 目前沒有支援，這部分沒有被驗證"),)
+
+
+def coverage_gaps(task: str, plan: Plan) -> list[str]:
+    """題目有要求、但目前所有檢查都沒涵蓋的項目（通過驗證也不代表這些是對的）。"""
+    sp = plan.spec or {}
+    kinds = {c.kind for c in plan.checks}
+    gaps: list[str] = []
+    if re.search(r"LED|燈", task, re.I) and not kinds & {"led_on", "led_off", "led_equals", "led_toggles", "led_chase"}:
+        gaps.append("題目提到 LED，但沒有任何 LED 檢查")
+    if re.search(r"七段", task) and not (kinds & set(SEG_KINDS) or "seg_changed" in kinds):
+        gaps.append("題目提到七段顯示器，但沒有任何七段檢查")
+    covered = " ".join(
+        [str(c.text or "") for c in plan.checks] + [str(sp.get("lcd_value_template") or "")]
+        + [x.get("text", "") for x in (sp.get("static_texts") or []) + (sp.get("end_texts") or [])]
+        + [str(sp.get("on_text") or ""), str(sp.get("off_text") or "")]).lower()
+    for m in re.finditer(r"[A-Z][A-Z0-9]*(?: [A-Z0-9]+)*", task):
+        word = m.group(0).strip()
+        if len(word) >= 4 and word.lower() not in covered and not re.fullmatch(r"LED\d?|LCD", word):
+            gaps.append(f"題目要求的文字「{word}」沒有被檢查")
+    if re.search(r"回到|重新開始|歸零|重頭|循環", task) and sp.get("behavior") != "countdown":
+        gaps.append("題目有「到上限後回到起點／重新開始」的要求，這部分沒有被檢查")
+    for pat, msg in _UNSUPPORTED:
+        if re.search(pat, task, re.I):
+            gaps.append(msg)
+    out: list[str] = []
+    for g in gaps:
+        if g not in out:
+            out.append(g)
+    return out
 
 
 # ---------------------------------------------------------------- 顯示用文字
@@ -539,6 +809,7 @@ def describe_check(c: Check) -> str:
         "seg_changed": lambda: "七段顯示有變化",
         "seg_unchanged": lambda: "七段顯示保持不變",
         "led_toggles": lambda: f"LED 至少變化 {c.min_changes} 次",
+        "led_chase": lambda: f"LED 依序輪流亮（至少換 {c.min_changes} 次、用到 3 顆以上、每約 {c.step_ms}ms 換一顆）",
         "lcd_moves": lambda: (f"亮點在{axis_name}方向{'來回' if c.reverses else ''}移動"
                               f"（範圍至少 {c.min_range_px}px{' 並轉向' if c.reverses else ''}）"),
     }[k]()
@@ -564,6 +835,18 @@ def spec_highlights(spec: dict | None) -> str:
             parts.append("結束 LED 閃爍")
     if b == "counter" and spec.get("trigger_key", 0) == 0:
         parts.append(f"step_ms={spec.get('step_ms')}")
+    if b == "counter" and spec.get("down_key", 0) > 0:
+        parts.append(f"減一鍵={spec['down_key']}")
+        if spec.get("value_min", -1) >= 0 or spec.get("value_max", -1) >= 0:
+            parts.append(f"範圍 {spec.get('value_min', -1)}~{spec.get('value_max', -1)}")
+    if b == "led_chase":
+        parts.append(f"LED 輪流亮、step_ms={spec.get('step_ms')}")
+    if b == "toggle":
+        parts.append(f"LED{spec.get('led_toggle')} 切換")
+        if spec.get("on_text") or spec.get("off_text"):
+            parts.append(f"LCD 第 {spec.get('lcd_value_row', -1) + 1} 行顯示「{spec.get('on_text')}」／「{spec.get('off_text')}」")
+    for t in spec.get("end_texts") or []:
+        parts.append(f"倒數結束後第 {t['row'] + 1} 行顯示「{t['text']}」")
     if b in ("counter", "blink") and spec.get("led_toggle", -1) >= 0:
         parts.append(f"LED{spec['led_toggle']}")
     if b == "key_display" and spec.get("keys"):
@@ -629,6 +912,10 @@ def _norm(s) -> str:
     return re.sub(r"\s+", " ", str(s or "").strip().lower())
 
 
+def _norm_digits(s) -> str:
+    return re.sub(r"\d+", lambda m: str(int(m.group())), _norm(s))
+
+
 def _seg_equal(expected: str, actual: str) -> bool:
     e, a = re.sub(r"\s+", "", expected).lower(), re.sub(r"\s+", "", actual).lower()
     if e.isdigit() and a.isdigit():
@@ -666,6 +953,37 @@ def _led_transitions(events: list[dict], start: int, end: int) -> int:
             count += 1
         prev = mask
     return count
+
+
+def _led_series(events: list[dict]) -> list[tuple[int, int]]:
+    """LED 事件整理成 [(時間, 遮罩)]：同一毫秒內的多次寫入只留最後一次，連續相同遮罩合併。"""
+    last: dict[int, int] = {}
+    for e in sorted(events, key=lambda e: e.get("t", 0)):
+        last[int(e.get("t", 0))] = int(e.get("mask") or 0)
+    out: list[tuple[int, int]] = []
+    for t in sorted(last):
+        if not out or out[-1][1] != last[t]:
+            out.append((t, last[t]))
+    return out
+
+
+def _check_chase(c: Check, result) -> str | None:
+    when = f"第 {c.from_ms}~{c.to_ms}ms"
+    series = _led_series(result.events_of("led"))
+    inside = [(t, m) for t, m in series if c.from_ms <= t <= c.to_ms]
+    changes = len(inside)
+    used = {i for _, m in inside for i in range(4) if m >> i & 1}
+    if changes < c.min_changes:
+        return f"{when}：預期 LED 依序輪流亮、至少換 {c.min_changes} 次，實際只變化 {changes} 次"
+    if len(used) < 3:
+        shown = "、".join(f"LED{i}" for i in sorted(used)) or "沒有任何 LED"
+        return f"{when}：預期 LED 依序輪流亮（4 顆都要輪到），實際只用到 {shown}"
+    gaps = sorted(b[0] - a[0] for a, b in zip(inside, inside[1:]))
+    if gaps:
+        med = gaps[len(gaps) // 2]
+        if not (0.6 * c.step_ms <= med <= 1.6 * c.step_ms):
+            return f"{when}：預期每約 {c.step_ms}ms 換一顆 LED，實際大約每 {med}ms 換一次"
+    return None
 
 
 def _row_number_failure(c: Check, rows: list[str], when: str) -> str | None:
@@ -707,7 +1025,7 @@ def _check_snapshot(c: Check, snap: dict, when: str) -> str | None:
             msg += f"（「{c.text}」出現在第 {'、'.join(map(str, other))} 行，列號可能放錯）"
         return msg
     if k == "lcd_text_equals":
-        if _norm(rows[c.row]) == _norm(c.text):
+        if _norm_digits(rows[c.row]) == _norm_digits(c.text):       # 數字補零（「01」與「1」）視為相同
             return None
         actual = f"「{rows[c.row].strip()}」" if rows[c.row].strip() else "空白"
         msg = f"{when}：預期 LCD 第 {c.row + 1} 行是「{c.text}」，實際第 {c.row + 1} 行是{actual}"
@@ -893,6 +1211,11 @@ def evaluate(plan: Plan, result) -> list[str]:
             if n < c.min_changes:
                 failures.append(f"{when}：預期 LED 至少變化 {c.min_changes} 次，實際只變化 {n} 次")
             continue
+        if c.kind == "led_chase":
+            msg = _check_chase(c, result)
+            if msg:
+                failures.append(msg)
+            continue
         if c.kind == "lcd_moves":
             msg = _check_moves(c, result)
             if msg:
@@ -949,6 +1272,8 @@ PLAN_SYSTEM = f"""你是 Nu-LB-NUC140 開發板程式的「需求分類員」。
   animation＝LCD 上畫圖形或讓圖形移動
   blink＝閃爍
   static＝只有固定畫面，沒有上述動態行為
+  led_chase＝LED 跑馬燈（四顆 LED 依序輪流亮）
+  toggle＝按一下按鍵就切換某顆 LED 亮滅，LCD 顯示對應的 ON／OFF 文字
 - trigger_key：開始或計數用的按鍵 0~9。0＝沒有按鍵，程式一開始就自動執行。預設 0。
 - seg：七段顯示器是否顯示數值（計數值／剩餘值／按下的鍵號）："none" 或 "value"。預設 "none"。
 - lcd_value_row：LCD 上顯示該數值的那一列（第 N 行填 N-1），-1＝LCD 不顯示數值。預設 -1。
@@ -959,20 +1284,30 @@ PLAN_SYSTEM = f"""你是 Nu-LB-NUC140 開發板程式的「需求分類員」。
 - end_led_flash：倒數到 0 時需求要求 LED 閃爍才填 true。預設 false。
 - keys：key_display 要測試的按鍵清單（最多 9 個）。需求說「按 1~9」就填 [1,2,3,4,5,6,7,8,9]。預設 []。
 - shape：animation／blink 的圖形："none"、"dot"（單點）、"block"（方塊）、"line"（線）。預設 "none"。
-- motion：圖形的移動方式："none"、"horizontal"（水平單向）、"vertical"（垂直單向）、"bounce_horizontal"（左右來回彈跳）。預設 "none"。
+- motion：圖形的移動方式："none"、"horizontal"（水平單向）、"vertical"（垂直單向）、"bounce_horizontal"（左右來回彈跳）、"bounce_vertical"（上下來回彈跳）。預設 "none"。注意方向：「上下」是 vertical 系列、「左右」是 horizontal 系列。
+- down_key：計數要「減一」的按鍵 0~9（需求有加鍵與減鍵時才填，加鍵填在 trigger_key）。預設 0。
+- on_text／off_text：toggle 時 LCD 在 LED 亮／滅時顯示的文字，例如 "LED1 ON"、"LED1 OFF"；LCD 那一行填在 lcd_value_row。其他情況填 ""。
 - static_texts：需求「明確指定」的固定文字與所在行（最多 6 個），例如「第一行顯示 BUTTON COUNT」填 {{"row":0,"text":"BUTTON COUNT"}}。沒指定就填 []。
 
 範例一
 需求：按 1 讓七段顯示器的數字加一，每按一次 LED0 切換亮滅，LCD 第 1 行顯示 BUTTON COUNT。
-{{"analysis":"按鍵 1 讓計數加一並顯示在七段，LED0 隨每次按鍵切換，LCD 第 1 行固定顯示標題。","behavior":"counter","trigger_key":1,"seg":"value","lcd_value_row":-1,"lcd_value_template":"","led_toggle":0,"start_value":0,"step_ms":1000,"end_led_flash":false,"keys":[],"shape":"none","motion":"none","static_texts":[{{"row":0,"text":"BUTTON COUNT"}}]}}
+{{"analysis":"按鍵 1 讓計數加一並顯示在七段，LED0 隨每次按鍵切換，LCD 第 1 行固定顯示標題。","behavior":"counter","trigger_key":1,"seg":"value","lcd_value_row":-1,"lcd_value_template":"","led_toggle":0,"start_value":0,"step_ms":1000,"end_led_flash":false,"keys":[],"shape":"none","motion":"none","down_key":0,"on_text":"","off_text":"","static_texts":[{{"row":0,"text":"BUTTON COUNT"}}]}}
 
 範例二
 需求：按 1 開始 60 秒倒數，七段顯示剩餘秒數，倒數到 0 時 LED 閃爍。
-{{"analysis":"按鍵 1 啟動 60 秒倒數，七段顯示剩餘秒數，到 0 時 LED 閃爍。","behavior":"countdown","trigger_key":1,"seg":"value","lcd_value_row":-1,"lcd_value_template":"","led_toggle":-1,"start_value":60,"step_ms":1000,"end_led_flash":true,"keys":[],"shape":"none","motion":"none","static_texts":[]}}
+{{"analysis":"按鍵 1 啟動 60 秒倒數，七段顯示剩餘秒數，到 0 時 LED 閃爍。","behavior":"countdown","trigger_key":1,"seg":"value","lcd_value_row":-1,"lcd_value_template":"","led_toggle":-1,"start_value":60,"step_ms":1000,"end_led_flash":true,"keys":[],"shape":"none","motion":"none","down_key":0,"on_text":"","off_text":"","static_texts":[]}}
 
 範例三
 需求：在 LCD 上畫一個方塊，讓它左右彈跳。
-{{"analysis":"LCD 上的方塊在水平方向來回彈跳，不需要按鍵。","behavior":"animation","trigger_key":0,"seg":"none","lcd_value_row":-1,"lcd_value_template":"","led_toggle":-1,"start_value":0,"step_ms":1000,"end_led_flash":false,"keys":[],"shape":"block","motion":"bounce_horizontal","static_texts":[]}}
+{{"analysis":"LCD 上的方塊在水平方向來回彈跳，不需要按鍵。","behavior":"animation","trigger_key":0,"seg":"none","lcd_value_row":-1,"lcd_value_template":"","led_toggle":-1,"start_value":0,"step_ms":1000,"end_led_flash":false,"keys":[],"shape":"block","motion":"bounce_horizontal","down_key":0,"on_text":"","off_text":"","static_texts":[]}}
+
+範例四
+需求：按 3 切換 LED1 亮滅，LCD 第 1 行顯示 LED1 ON 或 LED1 OFF（跟 LED 狀態一致）。
+{{"analysis":"按鍵 3 切換 LED1，LCD 第 1 行依 LED 狀態顯示 ON 或 OFF。","behavior":"toggle","trigger_key":3,"seg":"none","lcd_value_row":0,"lcd_value_template":"","led_toggle":1,"start_value":0,"step_ms":1000,"end_led_flash":false,"keys":[],"shape":"none","motion":"none","down_key":0,"on_text":"LED1 ON","off_text":"LED1 OFF","static_texts":[]}}
+
+範例五
+需求：LCD 上的點上下來回移動。
+{{"analysis":"LCD 上的點在垂直方向來回彈跳。","behavior":"animation","trigger_key":0,"seg":"none","lcd_value_row":-1,"lcd_value_template":"","led_toggle":-1,"start_value":0,"step_ms":1000,"end_led_flash":false,"keys":[],"shape":"dot","motion":"bounce_vertical","down_key":0,"on_text":"","off_text":"","static_texts":[]}}
 """
 
 

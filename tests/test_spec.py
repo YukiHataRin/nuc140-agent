@@ -51,7 +51,8 @@ def S(**kw) -> dict:
     """完整的規格 dict（預設值），測試只需寫出要改的欄位。"""
     d = {"analysis": "x", "behavior": "static", "trigger_key": 0, "seg": "none", "lcd_value_row": -1,
          "lcd_value_template": "", "led_toggle": -1, "start_value": 0, "step_ms": 1000,
-         "end_led_flash": False, "keys": [], "shape": "none", "motion": "none", "static_texts": []}
+         "end_led_flash": False, "keys": [], "shape": "none", "motion": "none", "static_texts": [],
+         "down_key": 0, "on_text": "", "off_text": "", "end_texts": [], "value_min": -1, "value_max": -1}
     d.update(kw)
     return d
 
@@ -64,11 +65,12 @@ def kinds(plan):
 def test_plan_schema_is_simple_and_ordered():
     props = spec.PLAN_SCHEMA["properties"]
     assert list(props)[0] == "analysis"
-    assert set(spec.PLAN_SCHEMA["required"]) == set(props) and len(props) == 14
+    assert set(spec.PLAN_SCHEMA["required"]) == set(props) and len(props) == 17
     text = json.dumps(spec.PLAN_SCHEMA)
     for banned in ("anyOf", "oneOf", "$ref", "allOf", "pattern", "additionalProperties"):
         assert banned not in text
-    assert props["behavior"]["enum"] == ["counter", "countdown", "key_display", "animation", "blink", "static"]
+    assert props["behavior"]["enum"] == ["counter", "countdown", "key_display", "animation", "blink", "static",
+                                         "led_chase", "toggle"]
     assert props["lcd_value_row"]["minimum"] == -1 and props["start_value"]["maximum"] == 9999
     assert props["static_texts"]["maxItems"] == 6 and props["keys"]["maxItems"] == 9
     assert spec.PLAN_RESPONSE_FORMAT["json_schema"]["strict"] is True
@@ -603,12 +605,12 @@ def test_summaries_and_prompt():
     assert "N-1" in system and "不要發明需求" in system and "不要自己推算預期值" in system
     # 提示詞中的範例本身必須能被解析器接受，而且推導得出檢查
     blobs = re.findall(r"^\{\"analysis\".*\}$", system, re.M)
-    assert len(blobs) == 3
+    assert len(blobs) == 5
     for blob in blobs:
         raw = json.loads(blob)
         assert set(raw) == set(spec.PLAN_SCHEMA["properties"]) and list(raw)[0] == "analysis"
         s = parse_spec(blob)
-        assert s.to_dict() == raw and derive_plan(s).checks
+        assert {k: s.to_dict()[k] for k in raw} == raw and derive_plan(s).checks
 
 
 # ---------------------------------------------------------------- 端到端：真的用本機 C 編譯器跑模擬器
@@ -773,3 +775,132 @@ def test_site_hints_static_text_on_wrong_row_and_silence_without_failure():
     assert len(hs) == 1 and "app.c 第 6 行" in hs[0] and "改成 0" in hs[0]
     assert spec.site_hints(plan, res, ["與 LCD 列無關的失敗"]) == []                     # 沒有對應的 LCD 失敗就不提示
     assert spec.site_hints(None, res, ["x"]) == [] and spec.site_hints(plan, SimResult("ok", 1), ["x"]) == []
+
+
+# ---------------------------------------------------------------- 依題目修正規格、新行為、涵蓋提醒
+def _plan_for(task: str, **wrong):
+    """模擬小模型填錯規格：用 wrong 覆蓋後交給 reconcile_spec，回傳 (規格, 說明, 計畫)。"""
+    fixed, notes = spec.reconcile_spec(task, spec.clean_spec(S(**wrong)))
+    plan = derive_plan(fixed)
+    plan.gaps = spec.coverage_gaps(task, plan)
+    return fixed, notes, plan
+
+
+def test_reconcile_vertical_motion_overrides_wrong_horizontal():
+    fixed, notes, plan = _plan_for("LCD上畫一個小方塊在畫面中上下來回移動，碰到上下邊界就反向",
+                                   behavior="animation", shape="block", motion="bounce_horizontal")
+    assert fixed.motion == "bounce_vertical" and notes
+    mv = [c for c in plan.checks if c.kind == "lcd_moves"][0]
+    assert (mv.axis, mv.reverses, mv.min_range_px) == ("vertical", True, 15)
+
+
+def test_reconcile_keeps_correct_horizontal_and_ignores_unrelated_task():
+    fixed, notes, _ = _plan_for("方塊左右彈跳", behavior="animation", shape="block", motion="bounce_horizontal")
+    assert fixed.motion == "bounce_horizontal" and notes == []
+    fixed, notes, _ = _plan_for("按 1 計數", behavior="counter", trigger_key=1, seg="value")
+    assert notes == [] and fixed.behavior == "counter"
+
+
+def test_reconcile_led_chase_adds_static_text_and_checks_leds():
+    fixed, notes, plan = _plan_for("四顆LED做跑馬燈，每300毫秒換下一顆亮，LCD第一行顯示 LED CHASE",
+                                   behavior="animation", shape="dot", motion="horizontal")
+    assert fixed.behavior == "led_chase" and fixed.step_ms == 300 and fixed.shape == "none"
+    assert fixed.static_texts == [{"row": 0, "text": "LED CHASE"}]
+    kinds = [c.kind for c in plan.checks]
+    assert "led_chase" in kinds and "lcd_moves" not in kinds and "lcd_text_contains" in kinds
+    assert plan.gaps == []
+
+
+def test_reconcile_toggle_with_on_off_text():
+    fixed, notes, plan = _plan_for("按一下按鍵3，LED1切換亮滅，LCD第一行顯示 LED1 ON 或 LED1 OFF，要跟LED狀態一致",
+                                   behavior="key_display", trigger_key=3, seg="value", lcd_value_row=0,
+                                   lcd_value_template="LED1 {n}")
+    assert (fixed.behavior, fixed.trigger_key, fixed.led_toggle) == ("toggle", 3, 1)
+    assert (fixed.on_text, fixed.off_text, fixed.lcd_value_row) == ("LED1 ON", "LED1 OFF", 0)
+    assert fixed.static_texts == [] and fixed.seg == "none"
+    desc = [spec.describe_check(c) for c in plan.checks]
+    assert desc == ["800ms：LED1 亮", "800ms：LCD 第 1 行內容為「LED1 ON」", "1800ms：LED1 滅",
+                    "1800ms：LCD 第 1 行內容為「LED1 OFF」", "2800ms：LED1 亮", "2800ms：LCD 第 1 行內容為「LED1 ON」"]
+    assert plan.keys == [(500, 3), (1500, 3), (2500, 3)]
+
+
+def test_reconcile_two_key_counter_with_range():
+    fixed, notes, plan = _plan_for("按鍵1是加1、按鍵2是減1，七段顯示器顯示目前數值，數值範圍0到9，LCD第一行顯示 VALUE",
+                                   behavior="counter", trigger_key=1, seg="value", lcd_value_row=0,
+                                   lcd_value_template="VALUE {n}")
+    assert (fixed.trigger_key, fixed.down_key, fixed.value_min, fixed.value_max) == (1, 2, 0, 9)
+    assert fixed.lcd_value_row == -1 and fixed.static_texts == [{"row": 0, "text": "VALUE"}]
+    # 先減（到下限不能再低）→ 加三次 → 再減
+    assert plan.keys == [(500, 2), (1500, 1), (2500, 1), (3500, 1), (4500, 2)]
+    vals = [c.value for c in plan.checks if c.kind == "seg_equals"]
+    assert vals == ["0", "1", "2", "3", "2"]
+
+
+def test_reconcile_end_text_only_after_countdown_reaches_zero():
+    fixed, notes, plan = _plan_for("按按鍵2開始10秒倒數，LCD第二行顯示剩餘秒數，倒數到0時LCD第四行顯示 TIME UP",
+                                   behavior="countdown", trigger_key=2, seg="value", lcd_value_row=1,
+                                   start_value=10, static_texts=[{"row": 3, "text": "TIME UP"}])
+    assert fixed.static_texts == [] and fixed.end_texts == [{"row": 3, "text": "TIME UP"}]
+    ab = [c for c in plan.checks if c.kind == "lcd_text_absent"][0]
+    ct = [c for c in plan.checks if c.kind == "lcd_text_contains"][0]
+    assert ab.text == "TIME UP" and ct.row == 3 and ct.at_ms > ab.at_ms
+    assert not any(c.kind == "lcd_text_contains" and c.at_ms < 1000 for c in plan.checks)   # 不能要求一開機就有
+
+
+def test_reconcile_static_text_from_task_fixes_wrong_row():
+    fixed, notes, _ = _plan_for("LCD第一行顯示 BUTTON COUNT", behavior="static",
+                                static_texts=[{"row": 2, "text": "BUTTON COUNT"}])
+    assert fixed.static_texts == [{"row": 0, "text": "BUTTON COUNT"}] and notes
+
+
+def test_chase_evaluation_pass_and_fail():
+    c = Check(at_ms=2700, kind="led_chase", from_ms=200, to_ms=2700, min_changes=6, step_ms=300)
+    plan = Plan(duration_ms=3200, checks=[c])
+    good = FakeResult(events=[{"type": "led", "t": 300 * i, "mask": 1 << (i % 4)} for i in range(1, 10)])
+    assert evaluate(plan, good) == []
+    # 同一毫秒先全滅再點亮（HAL 逐顆寫入）也算一次換位
+    glitch = FakeResult(events=[e for i in range(1, 10) for e in (
+        {"type": "led", "t": 300 * i, "mask": 0}, {"type": "led", "t": 300 * i, "mask": 1 << (i % 4)})])
+    assert evaluate(plan, glitch) == []
+    still = FakeResult(events=[{"type": "led", "t": 300, "mask": 1}])
+    assert "至少換 6 次" in evaluate(plan, still)[0]
+    two = FakeResult(events=[{"type": "led", "t": 300 * i, "mask": 1 << (i % 2)} for i in range(1, 10)])
+    assert "只用到 LED0、LED1" in evaluate(plan, two)[0]
+    slow = FakeResult(events=[{"type": "led", "t": 1000 * i, "mask": 1 << (i % 4)} for i in range(1, 4)]
+                      + [{"type": "led", "t": 2000 + 100 * i, "mask": 1 << (i % 4)} for i in range(1, 5)])
+    assert "每約 300ms" in " ".join(evaluate(plan, slow))
+    assert plan_times(plan)[2] == []                          # 用事件，不拍快照
+
+
+def test_coverage_gaps_flags_unchecked_requirements():
+    task = "按鍵1時蜂鳴器響，LED0亮，LCD顯示 HELLO WORLD，七段顯示數字"
+    plan = derive_plan(clean_spec_for(behavior="static"))
+    gaps = spec.coverage_gaps(task, plan)
+    text = "\n".join(gaps)
+    assert "LED" in text and "七段" in text and "HELLO WORLD" in text and "蜂鳴器" in text
+    plan2 = derive_plan(clean_spec_for(behavior="static", static_texts=[{"row": 0, "text": "HELLO WORLD"}]))
+    assert not any("HELLO WORLD" in g for g in spec.coverage_gaps(task, plan2))
+    assert spec.coverage_gaps("按 1 計數，七段顯示", derive_plan(clean_spec_for(
+        behavior="counter", trigger_key=1, seg="value"))) == []
+
+
+def clean_spec_for(**kw):
+    return spec.clean_spec(S(**kw))
+
+
+def test_plan_to_dict_carries_gaps_and_adjustments():
+    p = derive_plan(clean_spec_for(behavior="static"))
+    assert "gaps" not in p.to_dict()
+    p.gaps, p.adjustments = ["g"], ["a"]
+    d = p.to_dict()
+    assert d["gaps"] == ["g"] and d["adjustments"] == ["a"]
+
+
+def test_toggle_text_must_match_whole_row_and_zero_padding_is_equal():
+    plan = Plan(duration_ms=3000, checks=[Check(at_ms=1000, kind="lcd_text_equals", row=0, text="LED1 ON")])
+    assert evaluate(plan, FakeResult(snapshots=[snap(1000, ["LED1 ON"])])) == []
+    msg = evaluate(plan, FakeResult(snapshots=[snap(1000, ["LED1 ONFOFF"])]))
+    assert msg and "LED1 ONFOFF" in msg[0]                        # 殘字不能過
+    pad = Plan(duration_ms=3000, checks=[Check(at_ms=1000, kind="lcd_text_equals", row=1, text="1")])
+    assert evaluate(pad, FakeResult(snapshots=[snap(1000, ["", "01"])])) == []
+    assert evaluate(pad, FakeResult(snapshots=[snap(1000, ["", "10"])]))
